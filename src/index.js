@@ -775,6 +775,7 @@ const MODULE_INITIALIZERS = [
     { name: 'Goodbye System', fn: () => require('./modules/goodbye.js')(client, app) },
     { name: 'Embed Visuality Studio', fn: () => require('./modules/embedVisuality.js')(client, app) },
     { name: 'Role Manager', fn: () => require('./modules/roleManager.js')(client, app) },
+    { name: 'Role Restore Tracker', fn: () => require('./modules/roleRestoreTracker.js').initRoleRestoreTracker(client) },
     { name: 'Anti-Abuse', fn: () => require('./modules/antiAbuse.js')(client, app) },
     { name: 'Autorole & Sticky Roles', fn: () => require('./modules/autorole.js')(client, app) },
     { name: 'Verification System', fn: () => require('./modules/verification.js')(client, app) },
