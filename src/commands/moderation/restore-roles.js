@@ -10,28 +10,32 @@ const RemovedRoleLog = require('../../models/RemovedRoleLog');
 const { recordAuditEvent } = require('../../utils/auditTrail');
 
 const SNOWFLAKE_PATTERN = /\b\d{17,20}\b/;
-
-function resolveSubcommand(ctx) {
-    if (ctx.isSlash) return ctx.options.getSubcommand() || 'restore';
-    const first = (ctx.args[0] || '').toLowerCase();
-    if (first === 'history' || first === 'restore') return first;
-    return 'restore';
-}
-
-async function resolveTargetId(ctx, sub) {
-    if (ctx.isSlash) {
-        return ctx.options.getUser('target')?.id || null;
+//   ,restore-roles @user reason text
+//   ,restore-roles 123456789012345678 reason text
+//   ,restore-roles history @user
+//   ,restore-roles restore 123456789012345678
+function parsePrefixInvocation(args) {
+    const list = (Array.isArray(args) ? args : []).map(arg => String(arg || '').trim()).filter(Boolean);
+    let sub = 'restore';
+    let rest = list;
+    const first = (list[0] || '').toLowerCase();
+    if (first === 'restore' || first === 'history') {
+        sub = first;
+        rest = list.slice(1);
     }
-    // Prefix mode: skip the subcommand keyword if present, then take the first mention/ID.
-    let start = sub === 'restore' || (ctx.args[0] || '').toLowerCase() === 'history' ? 1 : 0;
-    // If the user typed ",restore-roles history @user", args[0] was 'history'.
-    if ((ctx.args[0] || '').toLowerCase() === 'history') start = 1;
-    for (let i = start; i < ctx.args.length; i++) {
-        const match = String(ctx.args[i] || '').match(SNOWFLAKE_PATTERN);
-        if (match) return match[0];
+    let targetId = null;
+    let targetIndex = -1;
+    for (let i = 0; i < rest.length; i++) {
+        const match = rest[i].match(SNOWFLAKE_PATTERN);
+        if (match) {
+            targetId = match[0];
+            targetIndex = i;
+            break;
+        }
     }
-    const mentioned = ctx.message?.mentions?.members?.first() || ctx.message?.mentions?.users?.first();
-    return mentioned?.id || null;
+    const reasonParts = rest.filter((_, i) => i !== targetIndex);
+    const reason = reasonParts.join(' ').trim() || null;
+    return { sub, targetId, reason };
 }
 
 module.exports = {
@@ -67,10 +71,13 @@ module.exports = {
             return ctx.reply('❌ You need the **Manage Roles** permission to use this command.');
         }
 
-        const sub = resolveSubcommand(ctx);
-        const targetId = await resolveTargetId(ctx, sub);
+        const parsed = ctx.isSlash ? null : parsePrefixInvocation(ctx.args);
+        const sub = ctx.isSlash ? (ctx.options.getSubcommand() || 'restore') : parsed.sub;
+        const targetId = ctx.isSlash
+            ? (ctx.options.getUser('target')?.id || null)
+            : (parsed.targetId || ctx.message?.mentions?.members?.first()?.id || ctx.message?.mentions?.users?.first()?.id || null);
         if (!targetId) {
-            return ctx.reply('❌ Please mention a user or provide a valid User ID.\n*Usage: `restore-roles <@user / ID> [reason]`*');
+            return ctx.reply('❌ Please mention a user or provide a valid User ID.\n*Usage: `,restore-roles <@user / ID> [reason]` or `,restore-roles history <@user / ID>`*');
         }
 
         const records = await RemovedRoleLog.find({ guildId: ctx.guild.id, userId: targetId, restored: false })
@@ -126,7 +133,7 @@ module.exports = {
             return ctx.reply(`⚠️ None of the recorded roles can be restored to <@${targetId}>.\n**Skipped:** ${skipped.join(', ') || 'unknown reasons'}`);
         }
 
-        const reason = (ctx.isSlash ? ctx.options.getString('reason') : ctx.args.slice(1).join(' ')) || 'No reason provided';
+        const reason = (ctx.isSlash ? ctx.options.getString('reason') : parsed.reason) || 'No reason provided';
         try {
             await targetMember.roles.add(eligible, `Role restore | ${reason} | By: ${ctx.user.tag || ctx.user.username}`);
         } catch (err) {
@@ -175,3 +182,6 @@ module.exports = {
         return ctx.reply({ embeds: [embed] });
     }
 };
+
+// Exposed for unit tests only.
+module.exports.__internals = { parsePrefixInvocation };

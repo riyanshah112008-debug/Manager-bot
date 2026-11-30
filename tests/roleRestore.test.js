@@ -70,6 +70,40 @@ test('the restore-roles slash command registers both subcommands', () => {
     assert.ok(json.default_member_permissions, 'command must be gated to Manage Roles');
 });
 
+test('prefix invocation parser handles mentions, raw IDs, keywords and reasons', () => {
+    const command = require('../src/commands/moderation/restore-roles');
+    const { parsePrefixInvocation } = command.__internals;
+    assert.equal(typeof parsePrefixInvocation, 'function');
+
+    // Natural form: target first, rest is the reason.
+    assert.deepEqual(
+        parsePrefixInvocation(['<@123456789012345678>', 'welcome', 'back']),
+        { sub: 'restore', targetId: '123456789012345678', reason: 'welcome back' }
+    );
+
+    // Raw ID as the very first argument (regression: the scan used to skip it).
+    assert.deepEqual(
+        parsePrefixInvocation(['123456789012345678']),
+        { sub: 'restore', targetId: '123456789012345678', reason: null }
+    );
+
+    // Explicit subcommand keyword before the target.
+    assert.deepEqual(
+        parsePrefixInvocation(['history', '<@!987654321098765432>']),
+        { sub: 'history', targetId: '987654321098765432', reason: null }
+    );
+    assert.deepEqual(
+        parsePrefixInvocation(['restore', '123456789012345678', 'undo', 'the', 'mute', 'strip']),
+        { sub: 'restore', targetId: '123456789012345678', reason: 'undo the mute strip' }
+    );
+
+    // No target at all.
+    assert.deepEqual(
+        parsePrefixInvocation([]),
+        { sub: 'restore', targetId: null, reason: null }
+    );
+});
+
 test('RemovedRoleLog model is registered with the expected fields', async () => {
     const RemovedRoleLog = require('../src/models/RemovedRoleLog');
     assert.equal(RemovedRoleLog.modelName, 'RemovedRoleLog');
