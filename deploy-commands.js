@@ -346,6 +346,15 @@ commands.push(
 commands.push(
     autoroleCommandDef,
     { name: 'role', description: 'Manage server roles', default_member_permissions: MANAGE_ROLES, options: [{ name: 'create', type: 1, description: 'Create role', options: [{ name: 'name', type: 3, required: true, description: 'Role name' }] }] },
+    { name: 'restore-roles', description: '⚖️ Return the roles that were removed from a user back to them', default_member_permissions: MANAGE_ROLES, options: [
+        { name: 'restore', type: 1, description: 'Give back all roles previously removed from a user', options: [
+            { name: 'target', type: 8, required: true, description: 'The user to restore roles to' },
+            { name: 'reason', type: 3, required: false, description: 'Why the roles are being restored' }
+        ]},
+        { name: 'history', type: 1, description: 'Show which roles were removed from a user', options: [
+            { name: 'target', type: 8, required: true, description: 'The user to look up' }
+        ]}
+    ]},
     
     new SlashCommandBuilder()
         .setName('reactionroles')
