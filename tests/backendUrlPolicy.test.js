@@ -173,3 +173,20 @@ test('OAuth session tokens are not transported in URL query strings', () => {
         'The backend must redeem one-time OAuth handoff codes before issuing dashboard sessions.'
     );
 });
+
+
+test('OAuth callback requires and consumes a Turnstile-issued grant before token exchange', () => {
+    const dashboardServer = execFileSync(
+        'git',
+        ['show', 'HEAD:src/modules/dashboardServer.js'],
+        { cwd: REPO_ROOT, encoding: 'utf8' }
+    );
+    const grantCheck = dashboardServer.indexOf('await consumeOAuthLoginGrant(returnedState');
+    const tokenExchange = dashboardServer.indexOf("fetch('https://discord.com/api/oauth2/token'");
+    assert.ok(grantCheck >= 0, 'OAuth callback must consume a server-side login grant.');
+    assert.ok(tokenExchange > grantCheck, 'The login grant must be consumed before exchanging the Discord authorization code.');
+    assert.ok(
+        grepRepo(['-F', 'issueOAuthLoginGrant(state, { model: loginGrantModel })', '--', 'src/modules/turnstileLogin.js']),
+        'Only the Turnstile-success route may issue the callback login grant.'
+    );
+});
