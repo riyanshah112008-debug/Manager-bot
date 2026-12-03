@@ -67,6 +67,7 @@ test('OAuth login renders the public widget key but never the private secret', a
             assert.match(html, /data-action="login"/);
             assert.doesNotMatch(html, /private-server-secret/);
             assert.match(response.headers.get('content-security-policy'), /challenges\.cloudflare\.com/);
+            assert.match(response.headers.get('content-security-policy'), /form-action 'self' https:\/\/discord\.com/);
             assert.equal(response.headers.get('cache-control'), 'no-store, private');
         });
     } finally {
