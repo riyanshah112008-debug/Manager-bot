@@ -69,7 +69,7 @@ async function verifyTurnstile({
         });
         if (!response?.ok) return { success: false, reason: 'verification_unavailable' };
 
-        const result = await response.json().catch(() => null);
+        const result = await response.json();
         const verifiedHostname = typeof result?.hostname === 'string'
             ? result.hostname.trim().toLowerCase()
             : '';
