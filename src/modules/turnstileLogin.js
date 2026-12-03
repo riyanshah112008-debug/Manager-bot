@@ -113,17 +113,6 @@ function setupTurnstileLoginRoutes(app, client, {
             return renderChallenge(res, 503, 'Starry sign-in protection is temporarily unavailable. Please retry.');
         }
 
-        const claim = await claimTurnstileToken(token, { model: receiptModel });
-        if (!claim.success) {
-            return renderChallenge(
-                res,
-                claim.reason === 'duplicate_token' ? 403 : 503,
-                claim.reason === 'duplicate_token'
-                    ? 'This security check has already been used. Please complete a new check.'
-                    : 'Starry sign-in protection is temporarily unavailable. Please retry.'
-            );
-        }
-
         const verification = await verifier({
             token,
             secret: process.env.TURNSTILE_SECRET_KEY,
@@ -138,6 +127,17 @@ function setupTurnstileLoginRoutes(app, client, {
                 verification.reason === 'verification_unavailable'
                     ? 'The security verification service is temporarily unavailable. Please retry.'
                     : 'The security check did not pass or has expired. Please complete it again.'
+            );
+        }
+
+        const claim = await claimTurnstileToken(token, { model: receiptModel });
+        if (!claim.success) {
+            return renderChallenge(
+                res,
+                claim.reason === 'duplicate_token' ? 403 : 503,
+                claim.reason === 'duplicate_token'
+                    ? 'This security check has already been used. Please complete a new check.'
+                    : 'Starry sign-in protection is temporarily unavailable. Please retry.'
             );
         }
 
