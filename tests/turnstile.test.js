@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { SITEVERIFY_URL, isTurnstileConfigured, verifyTurnstile } = require('../src/utils/turnstile');
+const { SITEVERIFY_URL, isTurnstileConfigured, claimTurnstileToken, verifyTurnstile } = require('../src/utils/turnstile');
 
 const configured = {
     TURNSTILE_SITE_KEY: 'public-site-key',
@@ -76,4 +76,42 @@ test('Turnstile fails closed when Cloudflare rejects, errors or cannot be reache
         ...input,
         fetchImpl: async () => { throw new Error('network unavailable'); }
     })).reason, 'verification_unavailable');
+});
+
+
+test('Turnstile token claims are hashed and unique, including simultaneous replay attempts', async () => {
+    const records = new Set();
+    const model = {
+        async create(record) {
+            assert.match(record.tokenHash, /^[a-f0-9]{64}$/);
+            assert.equal(record.tokenHash.includes('raw-turnstile-token'), false);
+            if (records.has(record.tokenHash)) {
+                const error = new Error('duplicate key');
+                error.code = 11000;
+                throw error;
+            }
+            records.add(record.tokenHash);
+            assert.ok(record.expiresAt instanceof Date);
+        }
+    };
+    const now = Date.parse('2026-12-03T12:00:00Z');
+    const first = await claimTurnstileToken('raw-turnstile-token', { model, now });
+    const second = await claimTurnstileToken('raw-turnstile-token', { model, now });
+    assert.deepEqual(first, { success: true });
+    assert.deepEqual(second, { success: false, reason: 'duplicate_token' });
+    assert.equal(records.size, 1);
+});
+
+test('Turnstile token claims reject malformed tokens and fail closed when storage is unavailable', async () => {
+    let calls = 0;
+    const model = { create: async () => { calls += 1; throw new Error('database unavailable'); } };
+    for (const token of ['', 'x'.repeat(2049), null, 123]) {
+        assert.equal((await claimTurnstileToken(token, { model })).success, false);
+    }
+    assert.equal(calls, 0);
+    assert.deepEqual(await claimTurnstileToken('valid-token', { model }), {
+        success: false,
+        reason: 'replay_store_unavailable'
+    });
+    assert.equal(calls, 1);
 });
