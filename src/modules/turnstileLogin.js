@@ -3,10 +3,12 @@
 const crypto = require('node:crypto');
 const mongoose = require('mongoose');
 const TurnstileTokenReceipt = require('../models/TurnstileTokenReceipt');
+const OAuthLoginGrant = require('../models/OAuthLoginGrant');
 const rateLimit = require('express-rate-limit');
 const { getPublicUrl } = require('../utils/tunnelManager');
 const { escapeHtml } = require('../utils/htmlSecurity');
 const { isTurnstileConfigured, claimTurnstileToken, verifyTurnstile } = require('../utils/turnstile');
+const { issueOAuthLoginGrant } = require('../utils/oauthLoginGrant');
 
 const DISCORD_CLIENT_ID_FALLBACK = '1513589513648345368';
 
@@ -55,13 +57,15 @@ function renderChallenge(res, status = 200, message = '') {
     );
 }
 
-function createDiscordAuthorizeUrl(req, res) {
+async function createDiscordAuthorizeUrl(req, res, loginGrantModel) {
     const clientId = process.env.CLIENT_ID || process.env.APPLICATION_ID || req.app.locals.discordClient?.user?.id || DISCORD_CLIENT_ID_FALLBACK;
     const host = req.get('host');
     const proto = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
     const publicBase = (process.env.RENDER_EXTERNAL_URL || getPublicUrl() || proto + '://' + host).replace(/\/+$/, '');
     const redirectUri = process.env.DISCORD_REDIRECT_URI || publicBase + '/auth/callback';
     const state = crypto.randomBytes(24).toString('hex');
+    const grant = await issueOAuthLoginGrant(state, { model: loginGrantModel });
+    if (!grant.success) throw new Error('Could not issue a server-side OAuth login grant.');
     const secureCookie = proto === 'https' ? '; Secure' : '';
 
     res.set('Set-Cookie', 'starry_oauth_state=' + state + '; Max-Age=600; Path=/auth/callback; HttpOnly; SameSite=Lax' + secureCookie);
@@ -79,6 +83,7 @@ function createDiscordAuthorizeUrl(req, res) {
 function setupTurnstileLoginRoutes(app, client, {
     verifier = verifyTurnstile,
     receiptModel = TurnstileTokenReceipt,
+    loginGrantModel = OAuthLoginGrant,
     isReplayStoreReady = () => mongoose.connection.readyState === 1
 } = {}) {
     app.locals.discordClient = client;
@@ -136,7 +141,12 @@ function setupTurnstileLoginRoutes(app, client, {
             );
         }
 
-        return res.redirect(303, createDiscordAuthorizeUrl(req, res));
+        try {
+            const authorizationUrl = await createDiscordAuthorizeUrl(req, res, loginGrantModel);
+            return res.redirect(303, authorizationUrl);
+        } catch (_) {
+            return renderChallenge(res, 503, 'Starry could not start a secure sign-in session. Please retry.');
+        }
     });
 }
 
