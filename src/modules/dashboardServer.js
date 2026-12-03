@@ -30,6 +30,7 @@ const { setupSupportDeskRoutes } = require('./supportDesk');
 const { setupPhoneSyncRoutes } = require('./phoneSync');
 const { recordAuditEvent, getAuditTrail } = require('../utils/auditTrail');
 const { escapeHtml, safeHttpsUrl } = require('../utils/htmlSecurity');
+const { setupTurnstileLoginRoutes } = require('./turnstileLogin');
 
 // Short-lived cache backed by MongoDB so sessions survive Render restarts.
 const userSessions = new Map();
@@ -87,6 +88,9 @@ function setupDashboardRoutes(app, client) {
     });
 
     app.use('/api/', apiLimiter);
+
+    // Enforce Cloudflare Turnstile before any Discord OAuth redirect is issued.
+    setupTurnstileLoginRoutes(app, client);
 
     // Structured audit trail: record who changed what, when, and whether it succeeded.
     const auditWrite = (req, action, details = {}) => recordAuditEvent({
@@ -328,37 +332,9 @@ function setupDashboardRoutes(app, client) {
             oauthConfigured: clientIdConfigured && clientSecretConfigured && redirectConfigured,
             clientSecretConfigured,
             clientIdConfigured,
-            redirectConfigured,
-            redirectUriMismatch,
-            mongoConfigured: Boolean(process.env.MONGO_URI),
-            mongoConnected,
-            sessionStoreReady: mongoConnected
-        });
-    });
+            redirectConfigur    // Discord OAuth initiation is handled by the Turnstile-protected routes above.
 
-    // OAuth state is held in a short-lived HttpOnly cookie so it survives a
-    // Render restart and works without process-local session state.
-    app.get('/auth/login', actionLimiter, (req, res) => {
-        const clientId = process.env.CLIENT_ID || process.env.APPLICATION_ID || client.user?.id || '1513589513648345368';
-        if (process.env.DISCORD_REDIRECT_URI) {
-            try {
-                if (new URL(process.env.DISCORD_REDIRECT_URI).host !== req.get('host')) {
-                    console.warn('DISCORD_REDIRECT_URI host does not match this service host. Discord will send users to the configured callback host; update the environment variable or the Discord OAuth redirect list.');
-                }
-            } catch (_) {}
-        }
-        const host = req.get('host');
-        const proto = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-        const publicBase = (process.env.RENDER_EXTERNAL_URL || getPublicUrl() || `${proto}://${host}`).replace(/\/+$/, '');
-        const redirectUri = process.env.DISCORD_REDIRECT_URI || `${publicBase}/auth/callback`;
-        const state = crypto.randomBytes(24).toString('hex');
-        const secureCookie = proto === 'https' ? '; Secure' : '';
-        res.set('Set-Cookie', `starry_oauth_state=${state}; Max-Age=600; Path=/auth/callback; HttpOnly; SameSite=Lax${secureCookie}`);
-        res.set('Cache-Control', 'no-store');
-        const authUrl = new URL('https://discord.com/oauth2/authorize');
-        authUrl.searchParams.set('client_id', clientId);
-        authUrl.searchParams.set('redirect_uri', redirectUri);
-        authUrl.searchParams.set('response_type', 'code');
+esponse_type', 'code');
         authUrl.searchParams.set('scope', 'identify guilds email');
         authUrl.searchParams.set('state', state);
         res.redirect(authUrl.toString());
