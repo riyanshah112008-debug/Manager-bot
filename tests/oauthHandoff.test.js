@@ -23,11 +23,11 @@ test('OAuth handoff stores only a SHA-256 hash and redeems the session through a
     };
     const decrypt = value => {
         assert.equal(value, 'encrypted-session-token');
-        return 'raw-dashboard-session';
+        return 'b'.repeat(64);
     };
 
     const redeemed = await consumeOAuthHandoff(code, { model, decrypt, now: new Date('2026-12-03T00:00:00Z') });
-    assert.equal(redeemed, 'raw-dashboard-session');
+    assert.equal(redeemed, 'b'.repeat(64));
     assert.deepEqual(capturedQuery, {
         tokenHash: hashHandoffCode(code),
         expiresAt: { $gt: new Date('2026-12-03T00:00:00Z') }
