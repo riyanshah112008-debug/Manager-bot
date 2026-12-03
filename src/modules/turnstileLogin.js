@@ -74,7 +74,7 @@ function createDiscordAuthorizeUrl(req, res) {
     return authUrl.toString();
 }
 
-function setupTurnstileLoginRoutes(app, client) {
+function setupTurnstileLoginRoutes(app, client, { verifier = verifyTurnstile } = {}) {
     app.locals.discordClient = client;
 
     const loginLimiter = rateLimit({
@@ -95,7 +95,7 @@ function setupTurnstileLoginRoutes(app, client) {
         const token = typeof req.body?.['cf-turnstile-response'] === 'string'
             ? req.body['cf-turnstile-response']
             : '';
-        const verification = await verifyTurnstile({
+        const verification = await verifier({
             token,
             secret: process.env.TURNSTILE_SECRET_KEY,
             hostname: req.hostname,
