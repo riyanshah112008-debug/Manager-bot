@@ -31,6 +31,7 @@ const { setupPhoneSyncRoutes } = require('./phoneSync');
 const { recordAuditEvent, getAuditTrail } = require('../utils/auditTrail');
 const { escapeHtml, safeHttpsUrl } = require('../utils/htmlSecurity');
 const { setupTurnstileLoginRoutes } = require('./turnstileLogin');
+const { isTurnstileConfigured } = require('../utils/turnstile');
 
 // Short-lived cache backed by MongoDB so sessions survive Render restarts.
 const userSessions = new Map();
@@ -89,7 +90,7 @@ function setupDashboardRoutes(app, client) {
 
     app.use('/api/', apiLimiter);
 
-    // Enforce Cloudflare Turnstile before any Discord OAuth redirect is issued.
+    // Require server-verified Turnstile before starting Discord OAuth.
     setupTurnstileLoginRoutes(app, client);
 
     // Structured audit trail: record who changed what, when, and whether it succeeded.
@@ -332,13 +333,18 @@ function setupDashboardRoutes(app, client) {
             oauthConfigured: clientIdConfigured && clientSecretConfigured && redirectConfigured,
             clientSecretConfigured,
             clientIdConfigured,
-            redirectConfigur    // Discord OAuth initiation is handled by the Turnstile-protected routes above.
-
-esponse_type', 'code');
-        authUrl.searchParams.set('scope', 'identify guilds email');
-        authUrl.searchParams.set('state', state);
-        res.redirect(authUrl.toString());
+            redirectConfigured,
+            redirectUriMismatch,
+            mongoConfigured: Boolean(process.env.MONGO_URI),
+            mongoConnected,
+            sessionStoreReady: mongoConnected,
+            turnstileConfigured: isTurnstileConfigured()
+        });
     });
+
+    // OAuth state is held in a short-lived HttpOnly cookie so it survives a
+    // Render restart and works without process-local session state.
+    // OAuth login is handled by setupTurnstileLoginRoutes above.
 
     app.get('/auth/callback', actionLimiter, async (req, res) => {
         const code = typeof req.query.code === 'string' ? req.query.code : '';
