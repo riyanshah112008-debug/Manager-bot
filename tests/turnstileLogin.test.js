@@ -152,7 +152,7 @@ test('OAuth login redirects to Discord only after successful server-side verific
 });
 
 
-test('OAuth login rejects a duplicate token before contacting Cloudflare', async () => {
+test('OAuth login rejects a duplicate token after Cloudflare verification', async () => {
     const restore = setTurnstileEnvironment('public-widget-key', 'private-server-secret');
     let verificationCalls = 0;
     try {
@@ -181,7 +181,36 @@ test('OAuth login rejects a duplicate token before contacting Cloudflare', async
             assert.equal(response.status, 403);
             assert.match(await response.text(), /already been used/i);
             assert.equal(response.headers.get('location'), null);
-            assert.equal(verificationCalls, 0);
+            assert.equal(verificationCalls, 1);
+        });
+    } finally {
+        restore();
+    }
+});
+
+
+
+test('OAuth login does not consume a token receipt when Cloudflare rejects the challenge', async () => {
+    const restore = setTurnstileEnvironment('public-widget-key', 'private-server-secret');
+    let receiptWrites = 0;
+    try {
+        const app = express();
+        app.use(express.urlencoded({ extended: false }));
+        setupTurnstileLoginRoutes(app, {}, {
+            isReplayStoreReady: () => true,
+            receiptModel: { create: async () => { receiptWrites += 1; return {}; } },
+            verifier: async () => ({ success: false, reason: 'challenge_rejected' })
+        });
+        await withServer(app, async baseUrl => {
+            const response = await fetch(baseUrl + '/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'cf-turnstile-response=rejected-response-token',
+                redirect: 'manual'
+            });
+            assert.equal(response.status, 403);
+            assert.equal(response.headers.get('location'), null);
+            assert.equal(receiptWrites, 0);
         });
     } finally {
         restore();
