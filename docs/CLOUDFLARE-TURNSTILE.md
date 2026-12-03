@@ -26,6 +26,7 @@ The Render blueprint declares both variables as `sync: false`; enter their value
 - Login attempts are rate-limited. Challenge responses are marked no-store and have a restrictive Content Security Policy.
 - Starry stores only a SHA-256 hash of each submitted challenge token under a unique MongoDB index before calling Siteverify. This blocks duplicate submissions locally, including closely spaced replays while Cloudflare's global replay detection converges. Receipts expire after five minutes.
 - After Discord approves OAuth, the backend sends only a 60-second, one-use handoff code in the URL fragment. The browser exchanges it for the dashboard session; the long-lived session token is not placed in the URL query or request logs.
+- A separate 10-minute server-side login grant is issued only after a successful Turnstile verification. The OAuth callback atomically consumes that grant as well as validating the state cookie, so a client cannot bypass the challenge by calling Discord OAuth and fabricating its own state/cookie pair.
 
 The public `/auth/status` endpoint reports only whether both Turnstile keys are configured. It never returns either value.
 
