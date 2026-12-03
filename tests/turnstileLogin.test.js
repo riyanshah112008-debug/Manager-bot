@@ -109,6 +109,10 @@ test('OAuth login redirects to Discord only after successful server-side verific
         setupTurnstileLoginRoutes(app, {}, {
             isReplayStoreReady: () => true,
             receiptModel: { create: async () => ({}) },
+            loginGrantModel: { create: async record => {
+                assert.match(record.stateHash, /^[a-f0-9]{64}$/);
+                assert.ok(record.expiresAt instanceof Date);
+            } },
             verifier: async input => {
                 assert.equal(input.token, 'verified-response-token');
                 assert.equal(input.secret, 'private-server-secret');
@@ -177,6 +181,36 @@ test('OAuth login rejects a duplicate token before contacting Cloudflare', async
             assert.match(await response.text(), /already been used/i);
             assert.equal(response.headers.get('location'), null);
             assert.equal(verificationCalls, 0);
+        });
+    } finally {
+        restore();
+    }
+});
+
+
+test('OAuth login fails closed when a server-side login grant cannot be stored', async () => {
+    const restore = setTurnstileEnvironment('public-widget-key', 'private-server-secret');
+    try {
+        const app = express();
+        app.use(express.urlencoded({ extended: false }));
+        setupTurnstileLoginRoutes(app, {}, {
+            isReplayStoreReady: () => true,
+            receiptModel: { create: async () => ({}) },
+            loginGrantModel: {
+                create: async () => { throw new Error('grant database unavailable'); }
+            },
+            verifier: async () => ({ success: true })
+        });
+        await withServer(app, async baseUrl => {
+            const response = await fetch(baseUrl + '/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'cf-turnstile-response=verified-response-token',
+                redirect: 'manual'
+            });
+            assert.equal(response.status, 503);
+            assert.match(await response.text(), /could not start a secure sign-in session/i);
+            assert.equal(response.headers.get('location'), null);
         });
     } finally {
         restore();
