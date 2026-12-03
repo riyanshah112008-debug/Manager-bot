@@ -85,8 +85,8 @@ function setupTurnstileLoginRoutes(app, client, { verifier = verifyTurnstile } =
         handler: (_req, res) => renderChallenge(res, 429, 'Too many sign-in attempts. Please wait before trying again.')
     });
 
-    // Register before dashboardServer's legacy GET route so every OAuth entry
-    // point must pass this challenge. The legacy handler remains unreachable.
+    // This is the sole user-login entry point; the dashboard server retains
+    // only the OAuth callback and has no alternate authorization redirect.
     app.get('/auth/login', loginLimiter, (req, res) => renderChallenge(res));
 
     app.post('/auth/login', loginLimiter, async (req, res) => {
