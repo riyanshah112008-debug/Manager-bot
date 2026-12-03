@@ -24,6 +24,8 @@ async function claimTurnstileToken(token, { model, now = Date.now() } = {}) {
 
     const tokenHash = crypto.createHash('sha256').update(token.trim()).digest('hex');
     try {
+        // Complete index creation before relying on its uniqueness guarantee.
+        if (typeof model.init === 'function') await model.init();
         // The unique tokenHash index makes this claim atomic across backend
         // instances, including simultaneous submissions before Siteverify's
         // global replay detection has converged.
