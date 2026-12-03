@@ -28,7 +28,7 @@ test('public HTML pages do not load or reference the ambient canvas', () => {
         const content = fs.readFileSync(filePath, 'utf8');
         assert.doesNotMatch(
             content,
-            /ambient-3d\\.(?:js|css)|starry-ambient/,
+            /ambient-3d\.(?:js|css)|starry-ambient/,
             path.relative(PUBLIC_DIR, filePath) + ' still references the retired visual layer'
         );
     }
@@ -40,7 +40,7 @@ test('the homepage and dashboard use the shared Starry design system', () => {
     const music = fs.readFileSync(path.join(PUBLIC_DIR, 'music.html'), 'utf8');
 
     for (const [name, content] of [['homepage', homepage], ['dashboard', dashboard], ['music page', music]]) {
-        assert.match(content, /starry-design\\.css/, name + ' must load the shared design system');
+        assert.match(content, /starry-design\.css/, name + ' must load the shared design system');
     }
 });
 
