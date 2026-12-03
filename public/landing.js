@@ -71,6 +71,8 @@
         showAuthMessage("Starry's Discord callback URL does not match the backend. The site owner must set DISCORD_REDIRECT_URI to the Render backend's /auth/callback URL and add that exact same Render URL to the Discord OAuth redirect list.");
       } else if (!status.mongoConfigured || !status.mongoConnected) {
         showAuthMessage("Discord sign-in is configured, but Starry's session database is not connected. The backend needs its MongoDB connection restored.");
+      } else if (!status.turnstileConfigured) {
+        showAuthMessage("Starry sign-in protection is not configured yet. The site owner must add TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in Render before Discord sign-in can continue.");
       }
     } catch (_) {
       if (!queryError) showAuthMessage("Starry's sign-in service could not be reached. Please retry later; the website itself is still available.");
