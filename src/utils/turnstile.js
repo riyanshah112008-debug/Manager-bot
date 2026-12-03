@@ -1,5 +1,7 @@
 'use strict';
 
+const crypto = require('node:crypto');
+
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const MAX_TOKEN_LENGTH = 2048;
 const TOKEN_LIFETIME_MS = 5 * 60 * 1000;
@@ -20,7 +22,7 @@ async function claimTurnstileToken(token, { model, now = Date.now() } = {}) {
         return { success: false, reason: 'replay_store_unavailable' };
     }
 
-    const tokenHash = require('node:crypto').createHash('sha256').update(token.trim()).digest('hex');
+    const tokenHash = crypto.createHash('sha256').update(token.trim()).digest('hex');
     try {
         // The unique tokenHash index makes this claim atomic across backend
         // instances, including simultaneous submissions before Siteverify's
