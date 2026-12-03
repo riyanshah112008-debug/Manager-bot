@@ -18,7 +18,8 @@ async function issueOAuthLoginGrant(state, { model, now = Date.now() } = {}) {
     }
 
     try {
-        if (typeof model.init === 'function') await model.init();
+        if (typeof model.createIndexes === 'function') await model.createIndexes();
+        else if (typeof model.init === 'function') await model.init();
         await model.create({
             stateHash: hashOAuthState(state),
             expiresAt: new Date(now + OAUTH_GRANT_TTL_MS)
