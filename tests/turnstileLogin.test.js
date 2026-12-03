@@ -95,3 +95,51 @@ test('OAuth login rejects a missing Turnstile response before redirecting to Dis
         restore();
     }
 });
+
+
+test('OAuth login redirects to Discord only after successful server-side verification', async () => {
+    const restore = setTurnstileEnvironment('public-widget-key', 'private-server-secret');
+    const previousClientId = process.env.CLIENT_ID;
+    const previousRedirectUri = process.env.DISCORD_REDIRECT_URI;
+    process.env.CLIENT_ID = '123456789012345678';
+    process.env.DISCORD_REDIRECT_URI = 'https://backend.example.com/auth/callback';
+    try {
+        const app = express();
+        app.use(express.urlencoded({ extended: false }));
+        setupTurnstileLoginRoutes(app, {}, {
+            verifier: async input => {
+                assert.equal(input.token, 'verified-response-token');
+                assert.equal(input.secret, 'private-server-secret');
+                assert.equal(input.hostname, '127.0.0.1');
+                return { success: true };
+            }
+        });
+        await withServer(app, async baseUrl => {
+            const response = await fetch(baseUrl + '/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'cf-turnstile-response=verified-response-token',
+                redirect: 'manual'
+            });
+            assert.equal(response.status, 303);
+            const destination = new URL(response.headers.get('location'));
+            assert.equal(destination.origin, 'https://discord.com');
+            assert.equal(destination.pathname, '/oauth2/authorize');
+            assert.equal(destination.searchParams.get('client_id'), '123456789012345678');
+            assert.equal(destination.searchParams.get('redirect_uri'), 'https://backend.example.com/auth/callback');
+            assert.equal(destination.searchParams.get('response_type'), 'code');
+            assert.ok(destination.searchParams.get('state'));
+            const cookie = response.headers.get('set-cookie') || '';
+            assert.match(cookie, /starry_oauth_state=/);
+            assert.match(cookie, /HttpOnly/);
+            assert.match(cookie, /SameSite=Lax/);
+            assert.match(response.headers.get('cache-control'), /no-store/);
+        });
+    } finally {
+        if (previousClientId === undefined) delete process.env.CLIENT_ID;
+        else process.env.CLIENT_ID = previousClientId;
+        if (previousRedirectUri === undefined) delete process.env.DISCORD_REDIRECT_URI;
+        else process.env.DISCORD_REDIRECT_URI = previousRedirectUri;
+        restore();
+    }
+});
