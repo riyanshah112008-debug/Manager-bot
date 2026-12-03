@@ -38,7 +38,7 @@ test('OAuth handoff stores only a SHA-256 hash and redeems the session through a
 test('OAuth handoff rejects malformed codes without querying storage', async () => {
     let calls = 0;
     const model = { findOneAndDelete() { calls += 1; return { lean: async () => null }; } };
-    for (const invalid of [undefined, null, '', 'short', 'g'.repeat(64), 'a'.repeat(65), 123]) {
+    for (const invalid of [undefined, null, '', 'short', 'g'.repeat(64), 'A'.repeat(64), 'a'.repeat(65), 123]) {
         assert.equal(await consumeOAuthHandoff(invalid, { model, decrypt: value => value }), null);
     }
     assert.equal(calls, 0);
@@ -49,4 +49,14 @@ test('OAuth handoff rejects expired or already-consumed records', async () => {
         findOneAndDelete: () => ({ lean: async () => null })
     };
     assert.equal(await consumeOAuthHandoff(code, { model, decrypt: value => value }), null);
+});
+
+
+test('OAuth handoff rejects decrypted values that are not valid session tokens', async () => {
+    const model = {
+        findOneAndDelete: () => ({
+            lean: async () => ({ sessionTokenEncrypted: 'tampered-or-invalid' })
+        })
+    };
+    assert.equal(await consumeOAuthHandoff(code, { model, decrypt: () => 'not-a-session-token' }), null);
 });
