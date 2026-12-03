@@ -156,3 +156,20 @@ test('dynamic URLs in the dashboard shell are scheme-validated', () => {
         'Unvalidated invite URLs must never be interpolated into href attributes.'
     );
 });
+
+
+test('OAuth session tokens are not transported in URL query strings', () => {
+    assert.equal(
+        grepRepo(['-F', 'req.query.session', '--', SERVER_JS]),
+        '',
+        'Dashboard sessions must be authenticated with a bearer token, not a URL query parameter.'
+    );
+    assert.ok(
+        grepRepo(['-F', 'dashboard.html#handoff=', '--', SERVER_JS]),
+        'The OAuth callback must use a fragment handoff code rather than putting the dashboard session in a URL query.'
+    );
+    assert.ok(
+        grepRepo(['-F', "app.post('/auth/exchange'", '--', SERVER_JS]),
+        'The backend must redeem one-time OAuth handoff codes before issuing dashboard sessions.'
+    );
+});
