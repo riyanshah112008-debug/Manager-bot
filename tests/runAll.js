@@ -13,6 +13,7 @@ const suites = [
   ['Birthday role cleanup', 'tests/birthdayRoleCleanup.test.js'],
   ['Dashboard origins', 'tests/dashboardOrigins.test.js'],
   ['One-time OAuth handoff', '--test', 'tests/oauthHandoff.test.js'],
+  ['Turnstile-backed OAuth login grants', '--test', 'tests/oauthLoginGrant.test.js'],
   ['Cloudflare Turnstile verification', '--test', 'tests/turnstile.test.js'],
   ['Turnstile OAuth route integration', '--test', 'tests/turnstileLogin.test.js'],
   ['Cloudflare Turnstile verifier syntax', '--check', 'src/utils/turnstile.js'],
