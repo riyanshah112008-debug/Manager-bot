@@ -56,6 +56,12 @@ test('dashboard runtime uses an accessible mobile navigation drawer and never in
     assert.match(design, /sidebar-backdrop/, 'shared design system must style the drawer backdrop');
 });
 
+test('phone database uses the shared Starry design system', () => {
+    const phoneDatabase = fs.readFileSync(path.join(PUBLIC_DIR, 'phone-database.html'), 'utf8');
+    assert.match(phoneDatabase, /starry-design\\.css/, 'phone database must load the shared design system');
+    assert.match(phoneDatabase, /--accent|var\\(--accent\\)/, 'phone database controls must use the shared accent tokens');
+});
+
 test('legacy landing and workspace styles contain no animated holographic grid or canvas hooks', () => {
     const landingCss = fs.readFileSync(path.join(PUBLIC_DIR, 'landing.css'), 'utf8');
     const workspaceCss = fs.readFileSync(path.join(PUBLIC_DIR, 'workspace.css'), 'utf8');
