@@ -3,21 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#080c15">
+  <meta name="theme-color" content="#101512">
   <title>Starry Phone Database</title>
   <link rel="stylesheet" href="/workspace.css">
+  <link rel="stylesheet" href="/starry-design.css?v=20261203-rebuild1">
   <style>
-    :root{color-scheme:dark}body{margin:0;background:#080c15;color:#edf0ff;font:15px Inter,system-ui,sans-serif}
-    .phone-db{max-width:960px;margin:0 auto;padding:28px 18px 64px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-    h1{font-size:clamp(26px,5vw,38px);margin:8px 0}.muted{color:#9aa4bb;line-height:1.55}.panel{background:#111827;border:1px solid #263149;border-radius:16px;padding:18px;margin-top:18px}
-    .status{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #34415c;border-radius:999px;color:#d8def2;font-size:13px}
-    .dot{width:8px;height:8px;border-radius:50%;background:#e5a83b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-    label{display:block;font-size:13px;color:#aab5cc;margin-bottom:7px}input,textarea{width:100%;box-sizing:border-box;background:#0b1220;color:#f5f7ff;border:1px solid #35415c;border-radius:9px;padding:11px;font:inherit}
-    textarea{min-height:90px;resize:vertical}.field{margin-bottom:12px}button,.button{border:0;border-radius:9px;padding:11px 15px;background:#6475ed;color:white;font-weight:650;text-decoration:none;cursor:pointer}
-    button.secondary,.button.secondary{background:#263149;color:#e5eaff}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap}
-    .records{display:grid;gap:8px}.record{padding:12px;background:#0b1220;border:1px solid #263149;border-radius:10px;overflow-wrap:anywhere}
-    .record strong{display:block;margin-bottom:5px}.warning{border-color:#765b2a;background:#241d10}.small{font-size:12px}.hidden{display:none!important}
-    @media(max-width:560px){.phone-db{padding:20px 13px 44px}.panel{padding:14px}}
+    body { margin: 0; font: 15px "DM Sans", Inter, system-ui, sans-serif; }
+    .phone-db { width: min(960px, calc(100% - 36px)); margin: 0 auto; padding: 28px 0 64px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .phone-db h1 { color: var(--text); font: 800 clamp(26px, 5vw, 38px)/1.12 Manrope, sans-serif; letter-spacing: -.05em; margin: 8px 0; }
+    .phone-db h2 { color: var(--text); font: 750 1rem Manrope, sans-serif; margin: 0 0 14px; }
+    .phone-db .muted { color: var(--muted); line-height: 1.65; }
+    .phone-db .panel { padding: 18px; margin-top: 16px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+    .phone-db .panel.warning { border-color: #705c38; background: #28251b; }
+    .phone-db .status { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid #59654c; border-radius: 7px; color: #e3e8d9; background: #202a21; font-size: 12px; }
+    .phone-db .dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 2px; background: var(--accent); }
+    .phone-db .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .phone-db label { display: block; font-size: 13px; color: #c2ccc0; margin-bottom: 7px; font-weight: 700; }
+    .phone-db input:not([type="file"]), .phone-db textarea {
+      width: 100%; box-sizing: border-box; background: #111813; color: var(--text);
+      border: 1px solid #3b493e; border-radius: 7px; padding: 11px; font: inherit;
+    }
+    .phone-db textarea { min-height: 90px; resize: vertical; }
+    .phone-db .field { min-width: 0; margin-bottom: 12px; }
+    .phone-db button, .phone-db .button {
+      min-height: 39px; border: 1px solid var(--accent); border-radius: 7px;
+      padding: 9px 14px; background: var(--accent); color: #1d1b14;
+      font-weight: 750; text-decoration: none; cursor: pointer;
+    }
+    .phone-db button.secondary, .phone-db .button.secondary {
+      border-color: var(--line); background: #263128; color: var(--text);
+    }
+    .phone-db button:disabled { opacity: .45; cursor: not-allowed; }
+    .phone-db .actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
+    .phone-db .records { display: grid; gap: 8px; }
+    .phone-db .record { padding: 12px; background: #111813; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+    .phone-db .record strong { display: block; margin-bottom: 5px; color: var(--text); }
+    .phone-db .small { font-size: 12px; }
+    .phone-db .hidden { display: none !important; }
+    @media (max-width: 560px) {
+      .phone-db { width: calc(100% - 26px); padding: 20px 0 44px; }
+      .phone-db .panel { padding: 14px; }
+      .phone-db .actions > button { flex: 1 1 45%; }
+    }
   </style>
   <script src="/firebase-bridge.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-wasm.js"></script>
