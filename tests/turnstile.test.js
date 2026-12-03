@@ -115,3 +115,17 @@ test('Turnstile token claims reject malformed tokens and fail closed when storag
     });
     assert.equal(calls, 1);
 });
+
+
+test('Turnstile response-body read failures are treated as verification service outages', async () => {
+    const result = await verifyTurnstile({
+        token: 'valid-token',
+        secret: 'secret',
+        hostname: 'app.example.com',
+        fetchImpl: async () => ({
+            ok: true,
+            json: async () => { throw new Error('response body stream failed'); }
+        })
+    });
+    assert.deepEqual(result, { success: false, reason: 'verification_unavailable' });
+});
