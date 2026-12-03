@@ -107,6 +107,8 @@ test('OAuth login redirects to Discord only after successful server-side verific
         const app = express();
         app.use(express.urlencoded({ extended: false }));
         setupTurnstileLoginRoutes(app, {}, {
+            isReplayStoreReady: () => true,
+            receiptModel: { create: async () => ({}) },
             verifier: async input => {
                 assert.equal(input.token, 'verified-response-token');
                 assert.equal(input.secret, 'private-server-secret');
@@ -140,6 +142,43 @@ test('OAuth login redirects to Discord only after successful server-side verific
         else process.env.CLIENT_ID = previousClientId;
         if (previousRedirectUri === undefined) delete process.env.DISCORD_REDIRECT_URI;
         else process.env.DISCORD_REDIRECT_URI = previousRedirectUri;
+        restore();
+    }
+});
+
+
+test('OAuth login rejects a duplicate token before contacting Cloudflare', async () => {
+    const restore = setTurnstileEnvironment('public-widget-key', 'private-server-secret');
+    let verificationCalls = 0;
+    try {
+        const app = express();
+        app.use(express.urlencoded({ extended: false }));
+        setupTurnstileLoginRoutes(app, {}, {
+            isReplayStoreReady: () => true,
+            receiptModel: {
+                create: async () => {
+                    const error = new Error('duplicate key');
+                    error.code = 11000;
+                    throw error;
+                }
+            },
+            verifier: async () => {
+                verificationCalls += 1;
+                return { success: true };
+            }
+        });
+        await withServer(app, async baseUrl => {
+            const response = await fetch(baseUrl + '/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'cf-turnstile-response=previously-used-token'
+            });
+            assert.equal(response.status, 403);
+            assert.match(await response.text(), /already been used/i);
+            assert.equal(response.headers.get('location'), null);
+            assert.equal(verificationCalls, 0);
+        });
+    } finally {
         restore();
     }
 });
