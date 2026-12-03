@@ -39,6 +39,8 @@
   const authErrors = {
     discord_authorization_denied: "Discord authorization was cancelled. Choose Sign in and approve Starry to continue.",
     oauth_state_invalid: "Discord returned an invalid or expired sign-in check. Start again from this website.",
+    oauth_login_grant_invalid: "This Discord sign-in attempt was not started through Starry's security check. Please sign in again from the website.",
+    oauth_login_grant_unavailable: "Starry could not validate its secure sign-in session. Please retry in a moment.",
     no_code: "Discord did not return a sign-in response. Please try again.",
     oauth_not_configured: "Starry's Discord OAuth client secret is not configured on the backend. The site owner must add it in Render.",
     token_failed: "Discord rejected the OAuth token exchange. Check the Discord client ID, secret and exact callback URL in the backend settings.",
