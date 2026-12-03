@@ -12,6 +12,7 @@ const suites = [
   ['Discord snowflake validation', 'tests/discordSnowflake.test.js'],
   ['Birthday role cleanup', 'tests/birthdayRoleCleanup.test.js'],
   ['Dashboard origins', 'tests/dashboardOrigins.test.js'],
+  ['One-time OAuth handoff', '--test', 'tests/oauthHandoff.test.js'],
   ['Cloudflare Turnstile verification', '--test', 'tests/turnstile.test.js'],
   ['Turnstile OAuth route integration', '--test', 'tests/turnstileLogin.test.js'],
   ['Cloudflare Turnstile verifier syntax', '--check', 'src/utils/turnstile.js'],
