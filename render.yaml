@@ -21,6 +21,10 @@ services:
         sync: false
       - key: DISCORD_REDIRECT_URI
         sync: false
+      - key: TURNSTILE_SITE_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: SPOTIFY_CLIENT_ID
