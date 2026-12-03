@@ -45,6 +45,7 @@
     profile_failed: "Starry could not retrieve your Discord profile. Please try again in a moment.",
     guilds_failed: "Starry could not retrieve your Discord server list. Please try again.",
     session_store_unavailable: "Sign-in reached Starry, but its MongoDB session store is disconnected. The backend needs its database connection restored.",
+    session_exchange_failed: "Starry could not complete the secure sign-in handoff. Please start Discord sign-in again.",
     session_store_failed: "Discord approved the sign-in, but Starry could not save your session. The backend session database needs attention.",
     oauth_error: "Starry could not finish sign-in. Check the backend logs for the OAuth callback error."
   };
