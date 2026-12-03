@@ -15,6 +15,7 @@ const BoosterRole = require('../models/BoosterRole');
 const User = require('../models/User');
 const OAuthSession = require('../models/OAuthSession');
 const OAuthLoginHandoff = require('../models/OAuthLoginHandoff');
+const OAuthLoginGrant = require('../models/OAuthLoginGrant');
 const { StarryAudioEngine } = require('../utils/nativeAudioEngine');
 const { getActiveMusicPlayer } = require('../utils/musicPlayerResolver');
 const { getPublicUrl } = require('../utils/tunnelManager');
@@ -34,6 +35,7 @@ const { escapeHtml, safeHttpsUrl } = require('../utils/htmlSecurity');
 const { setupTurnstileLoginRoutes } = require('./turnstileLogin');
 const { isTurnstileConfigured } = require('../utils/turnstile');
 const { consumeOAuthHandoff, hashHandoffCode } = require('../utils/oauthHandoff');
+const { consumeOAuthLoginGrant } = require('../utils/oauthLoginGrant');
 
 // Short-lived cache backed by MongoDB so sessions survive Render restarts.
 const userSessions = new Map();
@@ -360,11 +362,27 @@ function setupDashboardRoutes(app, client) {
         const cookieState = cookiePart ? cookiePart.slice('starry_oauth_state='.length) : '';
         const secureCookie = (req.secure || req.headers['x-forwarded-proto'] === 'https') ? '; Secure' : '';
         res.set('Set-Cookie', `starry_oauth_state=; Max-Age=0; Path=/auth/callback; HttpOnly; SameSite=Lax${secureCookie}`);
-        if (req.query.error) return res.redirect(`${frontendBase}/?error=discord_authorization_denied`);
         const validState = returnedState && cookieState &&
             returnedState.length === cookieState.length &&
             crypto.timingSafeEqual(Buffer.from(returnedState), Buffer.from(cookieState));
         if (!validState) return res.redirect(`${frontendBase}/?error=oauth_state_invalid`);
+
+        // The cookie/state pair alone is client-controlled. Require the
+        // short-lived server grant issued only after Siteverify succeeds.
+        let loginGrantConsumed = false;
+        try {
+            loginGrantConsumed = await consumeOAuthLoginGrant(returnedState, {
+                model: OAuthLoginGrant
+            });
+        } catch (error) {
+            console.error('Discord OAuth login grant lookup failed:', error);
+            return res.redirect(`${frontendBase}/?error=oauth_login_grant_unavailable`);
+        }
+        if (!loginGrantConsumed) {
+            return res.redirect(`${frontendBase}/?error=oauth_login_grant_invalid`);
+        }
+
+        if (req.query.error) return res.redirect(`${frontendBase}/?error=discord_authorization_denied`);
         if (!code) return res.redirect(`${frontendBase}/?error=no_code`);
 
         const clientId = process.env.CLIENT_ID || process.env.APPLICATION_ID || client.user?.id || '1513589513648345368';
