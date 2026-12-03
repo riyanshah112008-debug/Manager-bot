@@ -14,6 +14,7 @@ const PaymentOrder = require('../models/PaymentOrder');
 const BoosterRole = require('../models/BoosterRole');
 const User = require('../models/User');
 const OAuthSession = require('../models/OAuthSession');
+const OAuthLoginHandoff = require('../models/OAuthLoginHandoff');
 const { StarryAudioEngine } = require('../utils/nativeAudioEngine');
 const { getActiveMusicPlayer } = require('../utils/musicPlayerResolver');
 const { getPublicUrl } = require('../utils/tunnelManager');
@@ -32,6 +33,7 @@ const { recordAuditEvent, getAuditTrail } = require('../utils/auditTrail');
 const { escapeHtml, safeHttpsUrl } = require('../utils/htmlSecurity');
 const { setupTurnstileLoginRoutes } = require('./turnstileLogin');
 const { isTurnstileConfigured } = require('../utils/turnstile');
+const { consumeOAuthHandoff, hashHandoffCode } = require('../utils/oauthHandoff');
 
 // Short-lived cache backed by MongoDB so sessions survive Render restarts.
 const userSessions = new Map();
@@ -125,7 +127,6 @@ function setupDashboardRoutes(app, client) {
         const authHeader = req.headers.authorization;
         let token = null;
         if (authHeader && authHeader.startsWith('Bearer ')) token = authHeader.slice(7).trim();
-        else if (req.query.session) token = String(req.query.session);
         if (!token || token.length > 4096) return null;
         const now = Date.now();
         const tokenHash = hashSessionToken(token);
@@ -440,13 +441,45 @@ function setupDashboardRoutes(app, client) {
                 discordRefreshTokenEncrypted: sessionData.discordRefreshTokenEncrypted,
                 expiresAt
             });
+            const handoffCode = crypto.randomBytes(32).toString('hex');
+            await OAuthLoginHandoff.create({
+                tokenHash: hashHandoffCode(handoffCode),
+                sessionTokenEncrypted: encryptOAuthSecret(sessionToken),
+                expiresAt: new Date(Date.now() + 60 * 1000)
+            });
             userSessions.set(sessionToken, sessionData);
-            res.set('Cache-Control', 'no-store');
-            return res.redirect(`${frontendBase}/dashboard.html?session=${encodeURIComponent(sessionToken)}`);
+            res.set({
+                'Cache-Control': 'no-store',
+                'Referrer-Policy': 'no-referrer'
+            });
+            // Only the short-lived, single-use handoff code is placed in a fragment;
+            // the long-lived dashboard session token never enters a browser URL.
+            return res.redirect(303, `${frontendBase}/dashboard.html#handoff=${encodeURIComponent(handoffCode)}`);
         } catch (error) {
             console.error('Discord OAuth callback failed:', error);
             const storageUnavailable = mongoose.connection.readyState !== 1;
             return res.redirect(`${frontendBase}/?error=${storageUnavailable ? 'session_store_unavailable' : 'session_store_failed'}`);
+        }
+    });
+
+    app.post('/auth/exchange', actionLimiter, async (req, res) => {
+        res.set('Cache-Control', 'no-store, private');
+        const handoffCode = typeof req.body?.code === 'string' ? req.body.code : '';
+        if (!handoffCode) return res.status(400).json({ success: false, error: 'OAuth handoff code is required.' });
+        if (mongoose.connection.readyState !== 1) {
+            return res.status(503).json({ success: false, error: 'Session service temporarily unavailable. Please retry.' });
+        }
+
+        try {
+            const sessionToken = await consumeOAuthHandoff(handoffCode, {
+                model: OAuthLoginHandoff,
+                decrypt: decryptOAuthSecret
+            });
+            if (!sessionToken) return res.status(401).json({ success: false, error: 'OAuth handoff expired or already used. Please sign in again.' });
+            return res.json({ success: true, sessionToken });
+        } catch (error) {
+            console.error('OAuth handoff exchange failed:', error);
+            return res.status(503).json({ success: false, error: 'Could not complete sign-in. Please retry.' });
         }
     });
 
