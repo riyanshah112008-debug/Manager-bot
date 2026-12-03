@@ -44,6 +44,18 @@ test('the homepage and dashboard use the shared Starry design system', () => {
     }
 });
 
+test('dashboard runtime uses an accessible mobile navigation drawer and never injects the retired canvas', () => {
+    const workspace = fs.readFileSync(path.join(PUBLIC_DIR, 'workspace.js'), 'utf8');
+    const design = fs.readFileSync(path.join(PUBLIC_DIR, 'starry-design.css'), 'utf8');
+
+    assert.doesNotMatch(workspace, /<canvas id="starry-ambient"/, 'dashboard runtime must not inject the retired ambient canvas');
+    assert.match(workspace, /id="sidebarToggle"/, 'dashboard shell must expose a mobile navigation toggle');
+    assert.match(workspace, /id="sidebarBackdrop"/, 'dashboard shell must expose a dismissible navigation backdrop');
+    assert.match(workspace, /setSidebarOpen/, 'dashboard shell must wire drawer open and close behavior');
+    assert.match(design, /\.sidebar\.is-open/, 'shared design system must style the open mobile drawer');
+    assert.match(design, /sidebar-backdrop/, 'shared design system must style the drawer backdrop');
+});
+
 test('legacy landing and workspace styles contain no animated holographic grid or canvas hooks', () => {
     const landingCss = fs.readFileSync(path.join(PUBLIC_DIR, 'landing.css'), 'utf8');
     const workspaceCss = fs.readFileSync(path.join(PUBLIC_DIR, 'workspace.css'), 'utf8');
