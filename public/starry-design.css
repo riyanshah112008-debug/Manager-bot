@@ -1,0 +1,366 @@
+/* Starry visual system — graphite surfaces, warm amber actions, clear operational hierarchy. */
+:root {
+  color-scheme: dark;
+  --bg: #111519;
+  --bg-deep: #0c1013;
+  --panel: #1a2025;
+  --panel-2: #222a30;
+  --line: rgba(224, 229, 228, .13);
+  --text: #f1f2ed;
+  --muted: #a4adae;
+  --accent: #edb957;
+  --accent-strong: #d99b34;
+  --accent-soft: rgba(237, 185, 87, .13);
+  --green: #83cda6;
+  --red: #f07f7b;
+  --blue: #edb957;
+  --violet: #d9a65c;
+  --max: 1200px;
+}
+html, body {
+  background: var(--bg) !important;
+  color: var(--text);
+}
+body {
+  background-image: none !important;
+  isolation: auto;
+}
+body:before, body:after, #starry-ambient, .noise {
+  display: none !important;
+  content: none !important;
+}
+a { color: inherit; }
+button, input, select, textarea { font: inherit; }
+:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 3px;
+}
+
+/* Public homepage */
+body:not([data-page]) .site-header {
+  background: #141a1e;
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: none;
+}
+body:not([data-page]) .brand-mark {
+  border: 1px solid rgba(237,185,87,.42);
+  border-radius: 8px;
+  background: #edb957;
+  box-shadow: none;
+}
+body:not([data-page]) .brand-mark span { background: #171b1d; }
+body:not([data-page]) .brand-name span { color: var(--accent); }
+body:not([data-page]) .primary-nav a { color: #b8c0bf; }
+body:not([data-page]) .primary-nav a:hover { color: #fff; }
+body:not([data-page]) .button {
+  border-radius: 7px;
+  box-shadow: none;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+body:not([data-page]) .button:hover { transform: translateY(-1px); }
+body:not([data-page]) .button-primary {
+  color: #1a1a17;
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+body:not([data-page]) .button-primary:hover {
+  filter: none;
+  background: #f4c873;
+  border-color: #f4c873;
+}
+body:not([data-page]) .button-secondary,
+body:not([data-page]) .button-quiet {
+  color: var(--text);
+  background: #20272b;
+  border-color: var(--line);
+}
+body:not([data-page]) .button-secondary:hover,
+body:not([data-page]) .button-quiet:hover {
+  background: #2b3439;
+  border-color: rgba(237,185,87,.55);
+}
+body:not([data-page]) .hero h1 span,
+body:not([data-page]) .section-heading h2 span,
+body:not([data-page]) .split-copy h2 span,
+body:not([data-page]) .cta-panel h2 span {
+  color: var(--accent);
+  text-shadow: none;
+}
+body:not([data-page]) .eyebrow { color: #c5c8bd; }
+body:not([data-page]) .status-dot {
+  background: var(--green);
+  box-shadow: none;
+}
+body:not([data-page]) .hero-proof,
+body:not([data-page]) .trust-inner span,
+body:not([data-page]) .footer-inner { color: #929c9c; }
+body:not([data-page]) .proof-line { background: var(--accent); }
+body:not([data-page]) .visual-glow { display: none; }
+body:not([data-page]) .dashboard-preview {
+  transform: none;
+  border: 1px solid #3c474a;
+  border-radius: 10px;
+  background: #1b2227;
+  box-shadow: 0 18px 40px rgba(0,0,0,.22);
+}
+body:not([data-page]) .preview-top,
+body:not([data-page]) .preview-sidebar { background: #151b20; }
+body:not([data-page]) .preview-stat,
+body:not([data-page]) .preview-panel {
+  background: #222a30;
+  border-color: var(--line);
+}
+body:not([data-page]) .preview-bars i {
+  background: var(--accent);
+  box-shadow: none;
+}
+body:not([data-page]) .side-item.selected {
+  background: var(--accent-soft);
+  color: #fff;
+}
+body:not([data-page]) .side-item b,
+body:not([data-page]) .feature-icon { color: var(--accent); }
+body:not([data-page]) .float-card {
+  border-radius: 8px;
+  border-color: #414b4f;
+  background: #222a30;
+  box-shadow: 0 10px 22px rgba(0,0,0,.22);
+}
+body:not([data-page]) .float-card b { color: var(--green); }
+body:not([data-page]) .trust-strip {
+  background: #151b20;
+  border-color: var(--line);
+}
+body:not([data-page]) .trust-inner b { color: #e0e2da; }
+body:not([data-page]) .feature-card,
+body:not([data-page]) .control-row,
+body:not([data-page]) .faq-item {
+  background: #1a2025;
+  border-color: var(--line);
+  border-radius: 9px;
+  box-shadow: none;
+}
+body:not([data-page]) .feature-card:hover {
+  transform: translateY(-2px);
+  background: #222a30;
+  border-color: rgba(237,185,87,.45);
+}
+body:not([data-page]) .feature-icon {
+  background: var(--accent-soft);
+  border: 1px solid rgba(237,185,87,.2);
+  border-radius: 8px;
+}
+body:not([data-page]) .split-section {
+  background: #151b20;
+  border-color: var(--line);
+}
+body:not([data-page]) .check-list li:before { color: var(--accent); }
+body:not([data-page]) .cta-panel {
+  border: 1px solid rgba(237,185,87,.32);
+  border-radius: 10px;
+  background: #1b2227;
+  box-shadow: none;
+}
+body:not([data-page]) .site-footer {
+  background: #0e1317;
+  border-color: var(--line);
+}
+
+/* Authenticated dashboard and every feature subpage */
+body[data-page] { background: var(--bg) !important; }
+body[data-page] .app { background: var(--bg); }
+body[data-page] .sidebar {
+  background: #151b20;
+  border-right-color: var(--line);
+  backdrop-filter: none;
+}
+body[data-page] .brand { color: var(--text); }
+body[data-page] .brand-mark {
+  background: var(--accent);
+  border: 1px solid rgba(237,185,87,.55);
+  border-radius: 8px;
+  box-shadow: none;
+}
+body[data-page] .brand-mark:after {
+  content: "S";
+  color: #1b1b18;
+  font: 900 1rem/1 Inter, sans-serif;
+}
+body[data-page] .brand span:last-child { color: var(--accent); }
+body[data-page] .server-box,
+body[data-page] .user-card,
+body[data-page] .card,
+body[data-page] .tile,
+body[data-page] .cluster-stat,
+body[data-page] .music-panel,
+body[data-page] .command-card {
+  background: #1a2025;
+  border-color: var(--line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body[data-page] .server-box select,
+body[data-page] .server-box select option,
+body[data-page] .field input,
+body[data-page] .field select,
+body[data-page] .field textarea,
+body[data-page] .nav-search input,
+body[data-page] .command-toolbar input,
+body[data-page] .command-toolbar select,
+body[data-page] .nav-link {
+  color: var(--text);
+}
+body[data-page] .server-box select,
+body[data-page] .field input,
+body[data-page] .field select,
+body[data-page] .field textarea,
+body[data-page] .nav-search input,
+body[data-page] .command-toolbar input,
+body[data-page] .command-toolbar select {
+  background: #11171b;
+  border-color: #3b4549;
+}
+body[data-page] .field input:focus,
+body[data-page] .field select:focus,
+body[data-page] .field textarea:focus,
+body[data-page] .nav-search input:focus,
+body[data-page] .command-toolbar input:focus,
+body[data-page] .command-toolbar select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+body[data-page] .nav-label,
+body[data-page] .crumb,
+body[data-page] .eyebrow { color: #a5aeaa; }
+body[data-page] .nav-link {
+  border-radius: 7px;
+  color: #b0bab7;
+}
+body[data-page] .nav-link:hover,
+body[data-page] .nav-link.active {
+  color: #fff;
+  background: #242a2d;
+  border-color: rgba(237,185,87,.23);
+}
+body[data-page] .nav-link.active {
+  box-shadow: inset 3px 0 var(--accent);
+}
+body[data-page] .nav-ico,
+body[data-page] .tile-icon,
+body[data-page] .queue-number,
+body[data-page] .node-emoji,
+body[data-page] .worker-avatar {
+  color: var(--accent);
+}
+body[data-page] .tile-icon,
+body[data-page] .queue-number,
+body[data-page] .node-emoji,
+body[data-page] .worker-avatar {
+  background: var(--accent-soft);
+}
+body[data-page] .btn {
+  color: #e5e9e5;
+  background: #252d31;
+  border-color: #3b4549;
+  border-radius: 7px;
+  box-shadow: none;
+}
+body[data-page] .btn:hover {
+  color: #fff;
+  background: #30393d;
+  border-color: rgba(237,185,87,.55);
+  transform: translateY(-1px);
+}
+body[data-page] .btn.primary {
+  color: #1b1a17;
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+body[data-page] .btn.primary:hover {
+  color: #171714;
+  background: #f4c873;
+}
+body[data-page] .btn.danger {
+  color: #ffc1bd;
+  background: #392222;
+  border-color: rgba(240,127,123,.35);
+}
+body[data-page] .server-refresh {
+  color: var(--accent);
+  background: #252d31;
+  border-color: #3b4549;
+}
+body[data-page] .status {
+  color: #e0d6b9;
+  background: rgba(237,185,87,.08);
+  border-color: rgba(237,185,87,.24);
+}
+body[data-page] .status.good {
+  color: #a6e0be;
+  background: rgba(131,205,166,.08);
+  border-color: rgba(131,205,166,.28);
+}
+body[data-page] .status.bad {
+  color: #ffb9b5;
+  background: rgba(240,127,123,.08);
+  border-color: rgba(240,127,123,.28);
+}
+body[data-page] .pill {
+  color: #f1ca83;
+  background: var(--accent-soft);
+  border-color: rgba(237,185,87,.25);
+}
+body[data-page] .settings-note,
+body[data-page] .empty,
+body[data-page] .music-hero-panel,
+body[data-page] .music-idle,
+body[data-page] .music-help-panel {
+  color: var(--muted);
+  background: #1a2025;
+  border-color: var(--line);
+}
+body[data-page] .music-hero-panel {
+  border-radius: 10px;
+  box-shadow: none;
+}
+body[data-page] .music-hero-panel:after,
+body[data-page] .music-art-glow { display: none; }
+body[data-page] .music-hero-panel h2,
+body[data-page] .music-track-info h2,
+body[data-page] .music-panel-heading h3 { color: var(--text); }
+body[data-page] .music-kicker,
+body[data-page] .music-hero-foot b,
+body[data-page] .music-control-btn:not(.music-control-main) { color: var(--accent); }
+body[data-page] .music-session-pill,
+body[data-page] .music-control-btn {
+  color: #e6e9e2;
+  background: #11171b;
+  border-color: #3b4549;
+  box-shadow: none;
+}
+body[data-page] .music-control-main {
+  color: #1b1a17;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+body[data-page] .music-control-main:hover:not(:disabled) {
+  color: #171714;
+  background: #f4c873;
+}
+body[data-page] .music-panel-heading p,
+body[data-page] .music-track-info p,
+body[data-page] .music-hero-foot,
+body[data-page] .music-idle p { color: var(--muted); }
+body[data-page] .music-hero-foot { border-top-color: var(--line); }
+body[data-page] .music-art { border-radius: 9px; box-shadow: none; }
+body[data-page] .now-playing,
+body[data-page] .preview-panel,
+body[data-page] .worker-metrics span { background: #20272c; border-color: var(--line); }
+body[data-page] .music-grid input[type=range] { accent-color: var(--accent); }
+body[data-page] .music-grid output { color: var(--accent); }
+body[data-page] .page-footer { border-top-color: var(--line); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
