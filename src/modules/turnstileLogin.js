@@ -1,10 +1,12 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const mongoose = require('mongoose');
+const TurnstileTokenReceipt = require('../models/TurnstileTokenReceipt');
 const rateLimit = require('express-rate-limit');
 const { getPublicUrl } = require('../utils/tunnelManager');
 const { escapeHtml } = require('../utils/htmlSecurity');
-const { isTurnstileConfigured, verifyTurnstile } = require('../utils/turnstile');
+const { isTurnstileConfigured, claimTurnstileToken, verifyTurnstile } = require('../utils/turnstile');
 
 const DISCORD_CLIENT_ID_FALLBACK = '1513589513648345368';
 
@@ -74,7 +76,11 @@ function createDiscordAuthorizeUrl(req, res) {
     return authUrl.toString();
 }
 
-function setupTurnstileLoginRoutes(app, client, { verifier = verifyTurnstile } = {}) {
+function setupTurnstileLoginRoutes(app, client, {
+    verifier = verifyTurnstile,
+    receiptModel = TurnstileTokenReceipt,
+    isReplayStoreReady = () => mongoose.connection.readyState === 1
+} = {}) {
     app.locals.discordClient = client;
 
     const loginLimiter = rateLimit({
@@ -95,6 +101,24 @@ function setupTurnstileLoginRoutes(app, client, { verifier = verifyTurnstile } =
         const token = typeof req.body?.['cf-turnstile-response'] === 'string'
             ? req.body['cf-turnstile-response']
             : '';
+        if (!token.trim() || token.length > 2048) {
+            return renderChallenge(res, 403, 'The security check did not pass or has expired. Please complete it again.');
+        }
+        if (!isReplayStoreReady()) {
+            return renderChallenge(res, 503, 'Starry sign-in protection is temporarily unavailable. Please retry.');
+        }
+
+        const claim = await claimTurnstileToken(token, { model: receiptModel });
+        if (!claim.success) {
+            return renderChallenge(
+                res,
+                claim.reason === 'duplicate_token' ? 403 : 503,
+                claim.reason === 'duplicate_token'
+                    ? 'This security check has already been used. Please complete a new check.'
+                    : 'Starry sign-in protection is temporarily unavailable. Please retry.'
+            );
+        }
+
         const verification = await verifier({
             token,
             secret: process.env.TURNSTILE_SECRET_KEY,
