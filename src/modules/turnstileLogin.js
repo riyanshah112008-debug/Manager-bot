@@ -22,7 +22,7 @@ function challengeHeaders(res) {
         'Content-Security-Policy': [
             "default-src 'none'",
             "base-uri 'none'",
-            "form-action 'self'",
+            "form-action 'self' https://discord.com",
             "style-src 'unsafe-inline'",
             "script-src https://challenges.cloudflare.com",
             "frame-src https://challenges.cloudflare.com",
