@@ -14,6 +14,7 @@ RUN apt-get update \
 
 COPY pyproject.toml ./
 COPY starry_py ./starry_py
+COPY docs/PYTHON_MIGRATION_PLAN.md ./docs/PYTHON_MIGRATION_PLAN.md
 RUN python -m pip install --no-cache-dir .
 
 COPY public ./public
