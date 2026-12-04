@@ -50,6 +50,13 @@ test('Spotify account linking requires auth and a one-time state instead of a ca
     assert.doesNotMatch(spotifyManager, /state:\s*userId/);
 });
 
+test('Control Center startup trusts the HttpOnly server session rather than LocalStorage', () => {
+    const workspace = fs.readFileSync(path.join(REPO_ROOT, 'public/workspace.js'), 'utf8');
+    assert.match(workspace, /async function init\(\)\{shell\(\);try\{const u=await request\("\/auth\/user"\)/);
+    assert.doesNotMatch(workspace, /storageGet\("starry_dashboard_session"\)/);
+    assert.doesNotMatch(workspace, /Authorization/);
+});
+
 test('trusted dashboard origins include the new Render website origin', () => {
     const { DEFAULT_DASHBOARD_ORIGINS, getDashboardOrigins } = require('../src/utils/dashboardOrigins');
     assert.ok(DEFAULT_DASHBOARD_ORIGINS.includes(NEW_RENDER_ORIGIN));
