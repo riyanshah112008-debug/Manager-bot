@@ -43,6 +43,7 @@ class Settings:
     discord_client_secret: str | None = field(repr=False)
     discord_redirect_uri: str | None
     public_base_url: str | None
+    trust_render_proxy: bool
     turnstile_site_key: str | None
     turnstile_secret_key: str | None = field(repr=False)
     session_encryption_key: str | None = field(repr=False)
@@ -108,6 +109,7 @@ class Settings:
             ).strip() or None,
             discord_redirect_uri=(env.get("DISCORD_REDIRECT_URI") or "").strip() or None,
             public_base_url=public_base_url,
+            trust_render_proxy=_as_bool(env.get("RENDER")),
             turnstile_site_key=(env.get("TURNSTILE_SITE_KEY") or "").strip() or None,
             turnstile_secret_key=(env.get("TURNSTILE_SECRET_KEY") or "").strip() or None,
             session_encryption_key=(env.get("SESSION_ENCRYPTION_KEY") or "").strip() or None,
