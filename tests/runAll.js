@@ -20,6 +20,8 @@ const suites = [
   ['Cloudflare Turnstile verifier syntax', '--check', 'src/utils/turnstile.js'],
   ['Turnstile OAuth route syntax', '--check', 'src/modules/turnstileLogin.js'],
   ['Premium order access control', '--test', 'tests/paymentOrderAccess.test.js'],
+  ['Spotify OAuth one-time state', '--test', 'tests/spotifyOAuthState.test.js'],
+  ['Spotify token encryption', '--test', 'tests/spotifyTokenCrypto.test.js'],
   ['Spotify OAuth redirect URI', '--test', 'tests/spotifyOAuthRedirect.test.js'],
   ['Verification', 'tests/verification.test.js'],
   ['Music player resolver', 'tests/musicPlayerResolver.test.js'],
