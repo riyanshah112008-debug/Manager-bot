@@ -44,11 +44,14 @@ async def claim_turnstile_token(
 
     token_hash = hashlib.sha256(token.strip().encode("utf-8")).hexdigest()
     try:
+        current = _utc_now(now)
         await _ensure_expiry_indexes(collection, "tokenHash")
         await collection.insert_one(
             {
                 "tokenHash": token_hash,
-                "expiresAt": _utc_now(now) + TOKEN_LIFETIME,
+                "expiresAt": current + TOKEN_LIFETIME,
+                "createdAt": current,
+                "updatedAt": current,
             }
         )
         return {"success": True}
