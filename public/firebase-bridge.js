@@ -1,6 +1,18 @@
 (() => {
 "use strict";
 
+// Retire the old Firebase Hosting website URL. It remains a compatibility
+// entry point only; every page and API now runs on the canonical Render origin.
+const canonicalOrigin = "https://starry-il8g.onrender.com";
+const legacyHosts = new Set([
+  "manager-bot-96c07.web.app",
+  "manager-bot-96c07.firebaseapp.com"
+]);
+if (legacyHosts.has(location.hostname.toLowerCase())) {
+  window.location.replace(canonicalOrigin + location.pathname + location.search + location.hash);
+  return;
+}
+
 // Starry is served from one canonical Render origin. The browser session is
 // an HttpOnly cookie; this bridge never reads, stores or attaches auth tokens.
 const nativeFetch = window.fetch.bind(window);
