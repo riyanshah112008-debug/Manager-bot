@@ -223,3 +223,58 @@ def test_client_ip_ignores_malformed_forwarded_values(
         }
     )
     assert _request_ip(request, settings(tmp_path, RENDER="true")) == "10.0.0.5"
+
+
+
+def test_discord_callback_redirect_must_match_canonical_public_origin(
+    tmp_path: Path,
+) -> None:
+    from starry_py.web.auth_routes import _redirect_uri
+
+    valid = settings(
+        tmp_path,
+        PUBLIC_BASE_URL="https://starry.example",
+        DISCORD_REDIRECT_URI="https://starry.example/auth/callback",
+    )
+    invalid_host = settings(
+        tmp_path,
+        PUBLIC_BASE_URL="https://starry.example",
+        DISCORD_REDIRECT_URI="https://attacker.example/auth/callback",
+    )
+    invalid_path = settings(
+        tmp_path,
+        PUBLIC_BASE_URL="https://starry.example",
+        DISCORD_REDIRECT_URI="https://starry.example/other",
+    )
+    invalid_http = settings(
+        tmp_path,
+        PUBLIC_BASE_URL="https://starry.example",
+        DISCORD_REDIRECT_URI="http://starry.example/auth/callback",
+    )
+
+    assert _redirect_uri(valid, "https://starry.example") == (
+        "https://starry.example/auth/callback"
+    )
+    assert _redirect_uri(invalid_host, "https://starry.example") is None
+    assert _redirect_uri(invalid_path, "https://starry.example") is None
+    assert _redirect_uri(invalid_http, "https://starry.example") is None
+
+
+def test_settings_repr_never_contains_runtime_secrets(tmp_path: Path) -> None:
+    configured = settings(
+        tmp_path,
+        DISCORD_TOKEN="bot-token-secret",
+        MONGO_URI="mongodb://user:password@db.example/starry",
+        CLIENT_SECRET="discord-client-secret",
+        TURNSTILE_SECRET_KEY="turnstile-secret",
+        SESSION_ENCRYPTION_KEY="encryption-secret",
+    )
+    representation = repr(configured)
+    for secret in (
+        "bot-token-secret",
+        "password",
+        "discord-client-secret",
+        "turnstile-secret",
+        "encryption-secret",
+    ):
+        assert secret not in representation
