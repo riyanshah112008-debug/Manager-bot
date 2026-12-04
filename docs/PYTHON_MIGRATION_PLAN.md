@@ -103,16 +103,17 @@ The Python branch now contains a staged HTTP identity foundation and isolated re
 - **Sessions and encryption:** SHA-256 hashed bearer tokens, 30-day rolling session expiry, atomic delete, concurrent logout cache invalidation, and AES-256-GCM compatibility with the existing v1 nonce/tag/ciphertext wire format.
 - **OAuth and Turnstile:** hashed 10-minute OAuth state grants, atomic single-use state consumption, hashed 60-second handoff codes, Cloudflare Siteverify validation, hostname/action enforcement, and hashed five-minute replay claims.
 - **Discord OAuth client:** authorization URL with the existing identify/guilds/email scopes, authorization-code exchange, profile and guild fetch, and owner/Admin/Manage Server guild filtering.
-- **FastAPI auth routes:** status, GET/POST login challenge, callback, handoff exchange, authenticated user, logout, and vote redirect. The routes are wired into the app; Mongo and Discord integration remain explicitly opt-in.
-- **Web edge controls:** exact-origin CORS policy for the known Firebase/Render origins, no-store auth responses, CSP and other challenge headers, bounded form and handoff parsing, rate limiting, and Render proxy IP handling only when the Render environment flag is enabled.
+- **FastAPI auth routes:** status, GET/POST login challenge, callback, handoff exchange, authenticated user, logout, and vote redirect. The routes are wired into the app; Mongo and bot gateway integration remain explicitly opt-in.
+- **Dashboard guild list:** `/api/guilds` refreshes the Discord OAuth refresh token, fetches the current guild list, filters by owner/Admin/Manage Server permissions, returns bot presence and invite URL metadata, and persists the updated encrypted refresh token and guild snapshot.
+- **Web edge controls:** exact HTTPS/loopback-only CORS origin validation for known Firebase/Render/custom origins, strict Discord callback host/path validation, no-store auth responses, CSP and other challenge headers, bounded form and handoff parsing, rate limiting, secure state-cookie clearing, secret-safe settings representation, and Render proxy IP handling only when the Render environment flag is enabled.
 - **Policy parity:** Discord snowflake validation, reply mention suppression, premium audio bitrate caps, exact origin normalization, premium order owner/admin authorization, and executable command guard.
 - **Tests and CI:** separate Python lint, pytest, compile and staging Docker image checks; existing Node.js syntax and deterministic test workflow remains unchanged.
 
-The latest end-to-end Python OAuth test simulates Discord's token and profile endpoints and covers callback, one-time handoff exchange, authenticated user response, replay rejection, and logout. This test is part of the pending CI run; it is not a live Discord test.
+The end-to-end Python OAuth test simulates Discord's authorization-code and refresh-token endpoints. It covers callback, one-time handoff exchange, authenticated user response, live guild refresh and filtering, rotated refresh-token persistence, replay rejection, and logout. This is a mock-backed integration test, not a live Discord login. The current CI run passed Python lint, all Python tests, Python compilation, staging Docker image build, Node.js syntax checks, and the existing deterministic regression suite.
 
 ## Current migration state
 
-Phase 0 inventory is complete. Phase 1 runtime foundation is in place. Phase 2 identity/auth routes are implemented in the migration branch and undergoing regression/security review. The dashboard's feature APIs, Discord command/event system, Mongoose domain models and data access, multi-bot orchestration, music/Lavalink, Spotify account connection, payments and remaining integrations are not yet ported.
+Phase 0 inventory is complete. Phase 1 runtime foundation is in place. Phase 2 has the core Discord identity/session/Turnstile routes and first live dashboard guild-list endpoint implemented with mock-backed integration coverage. The remaining dashboard feature APIs, Discord command/event system, Mongoose domain models and data access, multi-bot orchestration, music/Lavalink, Spotify account connection, payments and remaining integrations are not yet ported.
 
 ## Current limitations
 
@@ -122,5 +123,5 @@ Phase 0 inventory is complete. Phase 1 runtime foundation is in place. Phase 2 i
 - Music is not migrated. No Python Lavalink/Wavelink search, queue, Spotify metadata/playback, filters/EQ, 24/7 reconnect or audio-quality parity has been claimed.
 - Spotify account OAuth, Gemini, Razorpay/payment, Firebase synchronization and other external integration workflows are not yet migrated.
 - Browser HTML/CSS/JavaScript remains in place intentionally; Python replaces the server runtime and does not run inside a browser.
-- Claude Code and the manual CodeRabbit review action are not available through the connected tooling. No review from those agents is claimed. CI and source-based checks are the current review gates.
+- Claude Code is not connected. CodeRabbit's GitHub status continues to show the manual OSS review as skipped; no CodeRabbit review has completed. Codacy reports 0 new issues on the latest PR analysis, and GitGuardian's latest scan found no secrets. CI and source-based checks are the current completed review gates.
 - The Node.js production Dockerfile, Render blueprint, secrets, database state and live service remain unchanged. No deployment or cutover has occurred.
