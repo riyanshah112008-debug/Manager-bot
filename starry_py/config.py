@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -39,6 +39,13 @@ class Settings:
     discord_members_intent: bool
     discord_message_content_intent: bool
     public_dir: Path
+    discord_client_id: str
+    discord_client_secret: str | None = field(repr=False)
+    discord_redirect_uri: str | None
+    public_base_url: str | None
+    turnstile_site_key: str | None
+    turnstile_secret_key: str | None = field(repr=False)
+    session_encryption_key: str | None = field(repr=False)
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> Settings:
@@ -65,6 +72,15 @@ class Settings:
         public_dir = Path(
             env.get("STARRY_PUBLIC_DIR", str(repository_root / "public"))
         ).resolve()
+        custom_domain = (env.get("CUSTOM_DOMAIN") or "").strip()
+        if custom_domain and "://" not in custom_domain:
+            custom_domain = "https://" + custom_domain
+        public_base_url = (
+            env.get("RENDER_EXTERNAL_URL")
+            or env.get("PUBLIC_BASE_URL")
+            or custom_domain
+            or ""
+        ).strip().rstrip("/") or None
 
         return cls(
             port=port,
@@ -79,4 +95,20 @@ class Settings:
                 env.get("DISCORD_MESSAGE_CONTENT_INTENT")
             ),
             public_dir=public_dir,
+            discord_client_id=(
+                env.get("CLIENT_ID")
+                or env.get("APPLICATION_ID")
+                or env.get("DISCORD_CLIENT_ID")
+                or "1513589513648345368"
+            ).strip(),
+            discord_client_secret=(
+                env.get("CLIENT_SECRET")
+                or env.get("DISCORD_CLIENT_SECRET")
+                or ""
+            ).strip() or None,
+            discord_redirect_uri=(env.get("DISCORD_REDIRECT_URI") or "").strip() or None,
+            public_base_url=public_base_url,
+            turnstile_site_key=(env.get("TURNSTILE_SITE_KEY") or "").strip() or None,
+            turnstile_secret_key=(env.get("TURNSTILE_SECRET_KEY") or "").strip() or None,
+            session_encryption_key=(env.get("SESSION_ENCRYPTION_KEY") or "").strip() or None,
         )
