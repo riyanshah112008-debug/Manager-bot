@@ -1,49 +1,70 @@
-# 🌟 Starry Manager Bot (Multi-Bot & Voice AI Suite)
+# Starry — Discord Bot & Control Center
 
-A high-performance Discord Manager & Multi-Bot clustering framework with Voice Audio DSP streaming, Advanced Moderation, Economy & Leveling, and Modern Web Dashboard.
+Starry is a Discord management bot with a web control center. **Render is the intended application host**: the same Node.js service serves the public website, dashboard pages, API routes, Discord OAuth callbacks, and the bot runtime.
 
----
+## Deployment architecture
 
-## 🚀 How to Host on PC (Windows, macOS, Linux)
+- **Render Web Service (Docker):** serves the website and dashboard and runs the Discord bot process.
+- **MongoDB:** persistent application storage. Configure `MONGO_URI` in Render; do not rely on the container filesystem for durable data.
+- **Cloudflare Turnstile:** protects Discord OAuth sign-in. Both Site Key and Secret Key are required; server-side Siteverify fails closed if they are missing or invalid.
+- **Spotify OAuth:** account linking only. Register the exact Render callback URL `https://YOUR-RENDER-HOST/api/spotify/callback` in the Spotify Developer Dashboard and set `SPOTIFY_REDIRECT_URI`.
+- **Firebase:** retained only for the optional phone-database relay; it is not the website deployment host.
+- **Supabase:** not currently a production dependency. No production data is migrated to Supabase by this deployment.
 
-Hosting on PC is **100% automated**. You do not need to manually configure packages or build tools.
+## Render deployment
 
-### 💻 Option A: Windows PC (1-Click Launch)
-1. **Download or Clone this Repository** to your PC.
-2. Ensure you have **Node.js (LTS version)** installed from [https://nodejs.org/](https://nodejs.org/).
-3. Double-click **`run.bat`** (or `start.bat`).
-   - The launcher will **automatically install all required dependencies**.
-   - It will **automatically deploy all Discord slash commands**.
-   - It will **start the bot 24/7** with automatic crash-recovery and restart.
+The root `render.yaml` is the Render Blueprint for the Docker web service. It declares the health endpoint, environment variables, graceful shutdown window, and automatic deployment **only after linked GitHub checks pass**.
 
----
+1. In Render, connect the existing Starry service to this repository and the `main` branch. Do not create a second bot service while the existing bot is still running; two live services with the same Discord token can cause competing gateway sessions.
+2. Before syncing a Blueprint, verify that its service identity matches the existing Render service. A Blueprint can create a new service if it does not match an existing resource.
+3. Set the required secrets in the Render service's Environment page. Never commit secret values or paste them into chat.
+4. Configure the Discord Developer Portal OAuth redirect URI to exactly match `DISCORD_REDIRECT_URI`.
+5. Configure Cloudflare Turnstile for the Render hostname and set both Turnstile keys.
+6. Set the Spotify callback URL to the exact `SPOTIFY_REDIRECT_URI`.
+7. Deploy from `main` after CI passes. Check Render's deploy logs and confirm `/health` returns HTTP 200 before switching users to the new site.
 
-### 🍏 Option B: Mac / Linux / Termux (1-Command Launch)
-Open your terminal in this repository folder and run:
-```bash
-chmod +x run.sh && ./run.sh
-```
-*Or using PM2 on servers:*
-```bash
-./start.sh
-```
+Render Blueprint secret entries marked `sync: false` are prompted for when a Blueprint is first created. For an already-existing Render service, add any newly introduced variables manually in the Render Dashboard; changing the YAML does not automatically populate those secrets.
 
----
+### Required Render environment
 
-## ⚙️ Configuration (`.env`)
-Fill in your environment variables in `.env` (or copy from `.env.example`):
-```env
-BOT_TOKEN=your_primary_bot_token
-CLIENT_ID=your_bot_client_id
-MONGODB_URI=your_mongodb_connection_string
-PORT=10000
-```
+| Variable | Purpose |
+|---|---|
+| `DISCORD_TOKEN` | Primary Discord bot token |
+| `MONGO_URI` | MongoDB connection string |
+| `CLIENT_ID` | Discord application/client ID |
+| `CLIENT_SECRET` | Discord OAuth client secret |
+| `DISCORD_REDIRECT_URI` | Exact Discord OAuth callback URL on Render |
+| `SESSION_ENCRYPTION_KEY` | Dedicated secret for encrypting stored OAuth credentials |
+| `TURNSTILE_SITE_KEY` | Cloudflare Turnstile public site key |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile private server-side secret |
 
----
+### Optional integrations
 
-## 🛠️ Management & Monitoring
-- **Check Status:** `./status.sh` or `pm2 status`
-- **View Live Logs:** `pm2 logs starry-bot`
-- **Stop Bot:** `./stop.sh` or `pm2 stop starry-bot`
-- **Restart Bot:** `./restart.sh` or `pm2 restart starry-bot`
-- **Web Dashboard:** Access via `http://localhost:10000` (or the public HTTPS tunnel).
+- `GEMINI_API_KEY`: AI features.
+- `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`: Spotify account linking.
+- `SETUP_SECRET`: protected remote activation endpoint.
+- `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`: phone database relay only.
+- `OWNER_ID` / `OWNER_IDS`: additional bot owner IDs.
+- `VERIFY_URL`, `CUSTOM_DOMAIN`: optional verification/custom-domain routing.
+
+The app may derive its public base URL from Render's `RENDER_EXTERNAL_URL`, but OAuth provider dashboards still need the exact callback URL registered. Keep all private keys in Render's environment settings.
+
+## Availability warning
+
+The Blueprint currently keeps the Free plan to avoid silently introducing hosting costs. Render Free web services spin down after 15 minutes without inbound traffic and can take about a minute to wake. Render explicitly positions Free services for testing and hobby use, not production. A Discord bot that must stay connected to the gateway and voice channels 24/7 cannot be guaranteed on this plan. Do not treat a successful HTTP health check as proof that the Discord gateway, music nodes, OAuth, or database are all healthy.
+
+## Verification gates
+
+Before production cutover:
+
+- GitHub Actions syntax and deterministic tests pass.
+- Dependency and secret scans are clean.
+- Codacy findings are retrieved and resolved or explicitly triaged.
+- CodeRabbit review is completed against the current commit.
+- Staging runtime checks cover OAuth, authorization/IDOR, XSS, injection, CSRF, CORS, rate limiting, Turnstile replay, and security headers.
+- Render deploy logs are clean; `/health` returns 200; authenticated dashboard, server selection, feature actions, Spotify account linking, and bot gateway connection are smoke-tested.
+- No production database migration or destructive test is performed without a backup and explicit approval.
+
+## Local development
+
+The project targets Node.js 22.12 or newer. Use a local `.env` file based on `.env.example`; never commit it. The Render Dockerfile is the deployment build definition.
