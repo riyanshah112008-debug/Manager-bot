@@ -1,8 +1,4 @@
-"""FastAPI application shell for the staged Python migration.
-
-Existing static website assets are served unchanged. Authenticated dashboard APIs
-are intentionally not emulated here until their authorization contracts are ported.
-"""
+"""FastAPI application shell for the staged Python migration."""
 
 from __future__ import annotations
 
@@ -10,6 +6,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from urllib.parse import parse_qs
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
@@ -18,8 +15,17 @@ from fastapi.staticfiles import StaticFiles
 from starry_py.config import Settings
 from starry_py.discord_bot import create_bot
 from starry_py.persistence.mongo import MongoRuntime
+from starry_py.security.sessions import SessionService
+from starry_py.web.auth_routes import create_auth_router
 
 logger = logging.getLogger(__name__)
+
+
+def _parse_form_body(body: bytes) -> dict[str, str]:
+    """Parse a small URL-encoded form without accepting unbounded field counts."""
+    decoded = body.decode("utf-8", errors="replace")
+    parsed = parse_qs(decoded, keep_blank_values=True, max_num_fields=8)
+    return {key: values[0] for key, values in parsed.items() if values}
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -32,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.bot_status = "disabled"
         application.state.mongo = None
         application.state.mongo_status = "disabled"
+        application.state.session_service = None
 
         try:
             if runtime_settings.enable_mongo:
@@ -45,13 +52,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         runtime_settings.mongo_uri,
                         database_name=runtime_settings.mongo_database,
                     )
+                    application.state.session_service = SessionService(
+                        application.state.mongo.oauth_sessions
+                    )
                 except Exception as exc:
                     application.state.mongo_status = "failed"
-                    logger.error(
-                        "MongoDB startup failed (%s)",
-                        type(exc).__name__,
-                    )
-                    raise RuntimeError("MongoDB is enabled but could not be reached") from exc
+                    logger.error("MongoDB startup failed (%s)", type(exc).__name__)
+                    raise RuntimeError(
+                        "MongoDB is enabled but could not be reached"
+                    ) from exc
                 application.state.mongo_status = "connected"
 
             if runtime_settings.enable_discord_bot:
@@ -88,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await bot.close()
             if task is not None:
                 await asyncio.gather(task, return_exceptions=True)
+            application.state.session_service = None
             if mongo is not None:
                 await mongo.close()
 
@@ -99,6 +109,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.settings = runtime_settings
+    application.state.form_parser = _parse_form_body
+    application.include_router(create_auth_router(runtime_settings))
 
     @application.get("/health", include_in_schema=False)
     @application.get("/ping", include_in_schema=False)
