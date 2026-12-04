@@ -105,7 +105,9 @@ function isSameOriginRequest(req) {
     const origin = typeof req?.headers?.origin === 'string' ? req.headers.origin : '';
     const fetchSite = String(req?.headers?.['sec-fetch-site'] || '').toLowerCase();
     if (fetchSite && fetchSite !== 'same-origin') return false;
-    if (!origin) return true;
+    // Cookie-authenticated mutations must identify their origin. Browsers send
+    // Origin for these unsafe requests; absence is treated as suspicious.
+    if (!origin) return false;
     const protocol = usesSecureCookies(req) ? 'https' : 'http';
     const host = typeof req?.headers?.host === 'string' ? req.headers.host : '';
     if (!host) return false;
