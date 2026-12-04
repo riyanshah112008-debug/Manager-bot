@@ -30,10 +30,10 @@ class Settings:
     """Non-secret application settings plus private values read from environment."""
 
     port: int
-    discord_token: str | None
+    discord_token: str | None = field(repr=False)
     enable_discord_bot: bool
     enable_mongo: bool
-    mongo_uri: str | None
+    mongo_uri: str | None = field(repr=False)
     mongo_database: str | None
     command_prefix: str
     discord_members_intent: bool
