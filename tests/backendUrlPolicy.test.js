@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -176,11 +177,7 @@ test('OAuth session tokens are not transported in URL query strings', () => {
 
 
 test('OAuth callback requires and consumes a Turnstile-issued grant before token exchange', () => {
-    const dashboardServer = execFileSync(
-        'git',
-        ['show', 'HEAD:src/modules/dashboardServer.js'],
-        { cwd: REPO_ROOT, encoding: 'utf8' }
-    );
+    const dashboardServer = fs.readFileSync(path.join(REPO_ROOT, SERVER_JS), 'utf8');
     const grantCheck = dashboardServer.indexOf('await consumeOAuthLoginGrant(returnedState');
     const tokenExchange = dashboardServer.indexOf("fetch('https://discord.com/api/oauth2/token'");
     assert.ok(grantCheck >= 0, 'OAuth callback must consume a server-side login grant.');
