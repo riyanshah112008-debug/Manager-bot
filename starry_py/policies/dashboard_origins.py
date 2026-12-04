@@ -19,7 +19,15 @@ def get_dashboard_origins(env: Mapping[str, str] | None = None) -> set[str]:
     """Build a normalized allowlist; never use substring or wildcard matching."""
     values = os.environ if env is None else env
     candidates: list[str] = list(DEFAULT_DASHBOARD_ORIGINS)
-    for key in ("CORS_ORIGINS", "FRONTEND_URL", "PUBLIC_URL", "PUBLIC_BASE_URL", "RENDER_EXTERNAL_URL", "CUSTOM_DOMAIN"):
+    origin_keys = (
+        "CORS_ORIGINS",
+        "FRONTEND_URL",
+        "PUBLIC_URL",
+        "PUBLIC_BASE_URL",
+        "RENDER_EXTERNAL_URL",
+        "CUSTOM_DOMAIN",
+    )
+    for key in origin_keys:
         raw_value = values.get(key, "")
         for candidate in str(raw_value or "").split(","):
             candidate = candidate.strip()
