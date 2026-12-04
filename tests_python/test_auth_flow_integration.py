@@ -120,6 +120,14 @@ def test_discord_oauth_callback_exchange_user_and_logout_round_trip(
     def discord_handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/api/oauth2/token":
             assert request.method == "POST"
+            if b"grant_type=refresh_token" in request.content:
+                return httpx.Response(
+                    200,
+                    json={
+                        "access_token": "refreshed-access-token",
+                        "refresh_token": "rotated-refresh-token",
+                    },
+                )
             assert b"grant_type=authorization_code" in request.content
             assert b"redirect_uri=https%3A%2F%2Fstarry.example%2Fauth%2Fcallback" in request.content
             return httpx.Response(
@@ -146,7 +154,10 @@ def test_discord_oauth_callback_exchange_user_and_logout_round_trip(
                 },
             )
         if request.url.path == "/api/users/@me/guilds":
-            assert request.headers["Authorization"] == "Bearer test-access-token"
+            assert request.headers["Authorization"] in {
+                "Bearer test-access-token",
+                "Bearer refreshed-access-token",
+            }
             return httpx.Response(
                 200,
                 json=[
@@ -206,6 +217,19 @@ def test_discord_oauth_callback_exchange_user_and_logout_round_trip(
 
         replay = client.post("/auth/exchange", json={"code": handoff_code})
         assert replay.status_code == 401
+
+        guild_response = client.get(
+            "/api/guilds",
+            headers={"Authorization": f"Bearer {session_token}"},
+        )
+        assert guild_response.status_code == 200
+        guild_payload = guild_response.json()
+        assert guild_payload["success"] is True
+        assert [guild["id"] for guild in guild_payload["guilds"]] == [
+            "98765432101234567"
+        ]
+        assert guild_payload["guilds"][0]["botInGuild"] is False
+        assert "guild_id=98765432101234567" in guild_payload["guilds"][0]["inviteUrl"]
 
         user_response = client.get(
             "/auth/user",
