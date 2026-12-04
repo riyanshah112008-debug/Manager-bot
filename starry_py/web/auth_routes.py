@@ -25,6 +25,8 @@ from starry_py.security.discord_oauth import (
     exchange_discord_authorization_code,
     fetch_discord_user_and_guilds,
     get_manageable_guilds,
+    fetch_discord_guilds,
+    refresh_discord_access_token,
 )
 from starry_py.security.encryption import decrypt_oauth_secret, encrypt_oauth_secret
 from starry_py.security.oauth import (
@@ -758,6 +760,219 @@ def create_auth_router(settings: Settings) -> APIRouter:
     @router.post("/auth/logout")
     async def auth_logout_post(request: Request) -> JSONResponse:
         return await destroy_session(request)
+
+    @router.get("/api/guilds")
+    async def api_guilds(request: Request) -> JSONResponse:
+        if not _auth_ready(request):
+            return _no_store(
+                JSONResponse(
+                    {
+                        "success": False,
+                        "error": "Session service temporarily unavailable. Please retry.",
+                    },
+                    status_code=503,
+                ),
+                private=True,
+            )
+        session_token = _bearer_token(request)
+        if not session_token:
+            return _no_store(
+                JSONResponse(
+                    {
+                        "success": False,
+                        "error": "Authentication required. Please log in via Discord.",
+                    },
+                    status_code=401,
+                ),
+                private=True,
+            )
+        try:
+            session = await request.app.state.session_service.get_session(session_token)
+        except Exception as exc:
+            logger.error("Dashboard guild session lookup failed (%s)", type(exc).__name__)
+            return _no_store(
+                JSONResponse(
+                    {
+                        "success": False,
+                        "error": "Session service temporarily unavailable. Please retry.",
+                    },
+                    status_code=503,
+                ),
+                private=True,
+            )
+        if session is None:
+            return _no_store(
+                JSONResponse(
+                    {
+                        "success": False,
+                        "error": "Authentication required. Please log in via Discord.",
+                    },
+                    status_code=401,
+                ),
+                private=True,
+            )
+        encrypted_refresh = session.discord_refresh_token_encrypted
+        if not encrypted_refresh:
+            return _no_store(
+                JSONResponse(
+                    {
+                        "success": False,
+                        "error": (
+                            "Your Discord session predates live server-list sync. "
+                            "Sign out and sign in again once to refresh it."
+                        ),
+                    },
+                    status_code=401,
+                ),
+                private=True,
+            )
+        try:
+            refresh_token = decrypt_oauth_secret(
+                encrypted_refresh,
+                env=_encryption_env(settings),
+            )
+        except Exception as exc:
+            logger.warning("Stored Discord refresh token is invalid (%s)", type(exc).__name__)
+            refresh_token = None
+        if not refresh_token:
+            return _no_store(
+                JSONResponse(
+                    {
+                        "success": False,
+                        "error": "Your Discord session needs a fresh login. Please sign in again.",
+                    },
+                    status_code=401,
+                ),
+                private=True,
+            )
+        if not settings.discord_client_secret:
+            return _no_store(
+                JSONResponse(
+                    {
+                        "success": False,
+                        "error": "Discord OAuth is not configured on the dashboard.",
+                    },
+                    status_code=503,
+                ),
+                private=True,
+            )
+
+        client_factory: Callable[..., Any] = getattr(
+            request.app.state,
+            "http_client_factory",
+            httpx.AsyncClient,
+        )
+        try:
+            async with client_factory(timeout=10.0) as client:
+                refreshed = await refresh_discord_access_token(
+                    client,
+                    client_id=settings.discord_client_id,
+                    client_secret=settings.discord_client_secret,
+                    refresh_token=refresh_token,
+                )
+                live_guilds = await fetch_discord_guilds(
+                    client,
+                    access_token=refreshed["access_token"],
+                )
+            encrypted_next_refresh = encrypt_oauth_secret(
+                refreshed["refresh_token"],
+                env=_encryption_env(settings),
+            )
+            if not encrypted_next_refresh:
+                raise RuntimeError("Discord refresh token could not be encrypted")
+            updated = await request.app.state.session_service.update_discord_guilds(
+                session_token,
+                live_guilds,
+                encrypted_next_refresh,
+            )
+            if not updated:
+                return _no_store(
+                    JSONResponse(
+                        {
+                            "success": False,
+                            "error": "Your Discord session expired. Please sign in again.",
+                        },
+                        status_code=401,
+                    ),
+                    private=True,
+                )
+        except DiscordOAuthError as exc:
+            status = 401 if exc.reason == "guilds_refresh_failed" else 503
+            message = (
+                "Discord could not refresh your server access. Sign out and sign in again."
+                if status == 401
+                else "Discord did not return a fresh server list. Please retry in a moment."
+            )
+            return _no_store(
+                JSONResponse({"success": False, "error": message}, status_code=status),
+                private=True,
+            )
+        except Exception as exc:
+            logger.error("Dashboard live guild refresh failed (%s)", type(exc).__name__)
+            return _no_store(
+                JSONResponse(
+                    {
+                        "success": False,
+                        "error": "Could not refresh your Discord servers. Please retry.",
+                    },
+                    status_code=503,
+                ),
+                private=True,
+            )
+
+        bot = getattr(request.app.state, "bot", None)
+        bot_client_id = (
+            getattr(getattr(bot, "user", None), "id", None)
+            or settings.discord_client_id
+        )
+        guild_payload = []
+        for item in get_manageable_guilds(live_guilds):
+            guild_id = item["id"]
+            try:
+                bot_guild = bot.get_guild(int(guild_id)) if bot else None
+            except (TypeError, ValueError):
+                bot_guild = None
+            invite_url = (
+                "https://discord.com/oauth2/authorize?"
+                + urlencode(
+                    {
+                        "client_id": str(bot_client_id),
+                        "permissions": "0",
+                        "scope": "bot applications.commands",
+                        "guild_id": guild_id,
+                        "disable_guild_select": "true",
+                    }
+                )
+            ) if bot_client_id else ""
+            guild_payload.append(
+                {
+                    "id": guild_id,
+                    "name": item["name"] or "Discord Server",
+                    "icon": (
+                        f"https://cdn.discordapp.com/icons/{guild_id}/{item['icon']}.png"
+                        if item["icon"]
+                        else "https://cdn.discordapp.com/embed/avatars/0.png"
+                    ),
+                    "memberCount": getattr(bot_guild, "member_count", 0) or 0,
+                    "ownerId": getattr(bot_guild, "owner_id", None),
+                    "botJoinedAt": getattr(bot_guild, "joined_at", None),
+                    "botInGuild": bool(bot_guild),
+                    "inviteUrl": invite_url,
+                }
+            )
+        guild_payload.sort(
+            key=lambda item: (not item["botInGuild"], item["name"].casefold())
+        )
+        return _no_store(
+            JSONResponse(
+                {
+                    "success": True,
+                    "guilds": guild_payload,
+                    "publicUrl": _base_url(settings) or "",
+                }
+            ),
+            private=True,
+        )
 
     @router.get("/vote")
     async def vote_redirect() -> RedirectResponse:
