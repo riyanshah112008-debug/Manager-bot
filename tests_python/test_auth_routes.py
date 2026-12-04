@@ -2,9 +2,11 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 from starry_py.app import create_app
 from starry_py.config import Settings
+from starry_py.web.auth_routes import _request_ip
 
 
 def settings(tmp_path: Path, **values: str) -> Settings:
@@ -174,3 +176,51 @@ def test_turnstile_challenge_is_not_cacheable(tmp_path: Path) -> None:
         response = client.get("/auth/login")
 
     assert response.headers["cache-control"] == "no-store, private"
+
+
+
+def test_client_ip_uses_forwarded_chain_only_when_render_proxy_is_trusted(
+    tmp_path: Path,
+) -> None:
+    forwarded_headers = [
+        (b"x-forwarded-for", b"198.51.100.12, 203.0.113.24"),
+    ]
+    scope = {
+        "type": "http",
+        "http_version": "1.1",
+        "method": "GET",
+        "scheme": "https",
+        "path": "/",
+        "raw_path": b"/",
+        "query_string": b"",
+        "headers": forwarded_headers,
+        "client": ("10.0.0.5", 12345),
+        "server": ("starry.example", 443),
+    }
+    request = Request(scope)
+
+    trusted = settings(tmp_path, RENDER="true")
+    untrusted = settings(tmp_path, RENDER="false")
+
+    assert _request_ip(request, trusted) == "203.0.113.24"
+    assert _request_ip(request, untrusted) == "10.0.0.5"
+
+
+def test_client_ip_ignores_malformed_forwarded_values(
+    tmp_path: Path,
+) -> None:
+    request = Request(
+        {
+            "type": "http",
+            "http_version": "1.1",
+            "method": "GET",
+            "scheme": "https",
+            "path": "/",
+            "raw_path": b"/",
+            "query_string": b"",
+            "headers": [(b"x-forwarded-for", b"attacker-supplied-value")],
+            "client": ("10.0.0.5", 12345),
+            "server": ("starry.example", 443),
+        }
+    )
+    assert _request_ip(request, settings(tmp_path, RENDER="true")) == "10.0.0.5"
