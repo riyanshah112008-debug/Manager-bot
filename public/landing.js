@@ -39,12 +39,15 @@
   const authErrors = {
     discord_authorization_denied: "Discord authorization was cancelled. Choose Sign in and approve Starry to continue.",
     oauth_state_invalid: "Discord returned an invalid or expired sign-in check. Start again from this website.",
+    oauth_login_grant_invalid: "This Discord sign-in attempt was not started through Starry's security check. Please sign in again from the website.",
+    oauth_login_grant_unavailable: "Starry could not validate its secure sign-in session. Please retry in a moment.",
     no_code: "Discord did not return a sign-in response. Please try again.",
     oauth_not_configured: "Starry's Discord OAuth client secret is not configured on the backend. The site owner must add it in Render.",
     token_failed: "Discord rejected the OAuth token exchange. Check the Discord client ID, secret and exact callback URL in the backend settings.",
     profile_failed: "Starry could not retrieve your Discord profile. Please try again in a moment.",
     guilds_failed: "Starry could not retrieve your Discord server list. Please try again.",
     session_store_unavailable: "Sign-in reached Starry, but its MongoDB session store is disconnected. The backend needs its database connection restored.",
+    session_exchange_failed: "Starry could not complete the secure sign-in handoff. Please start Discord sign-in again.",
     session_store_failed: "Discord approved the sign-in, but Starry could not save your session. The backend session database needs attention.",
     oauth_error: "Starry could not finish sign-in. Check the backend logs for the OAuth callback error."
   };
@@ -71,6 +74,8 @@
         showAuthMessage("Starry's Discord callback URL does not match the backend. The site owner must set DISCORD_REDIRECT_URI to the Render backend's /auth/callback URL and add that exact same Render URL to the Discord OAuth redirect list.");
       } else if (!status.mongoConfigured || !status.mongoConnected) {
         showAuthMessage("Discord sign-in is configured, but Starry's session database is not connected. The backend needs its MongoDB connection restored.");
+      } else if (!status.turnstileConfigured) {
+        showAuthMessage("Starry sign-in protection is not configured yet. The site owner must add TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in Render before Discord sign-in can continue.");
       }
     } catch (_) {
       if (!queryError) showAuthMessage("Starry's sign-in service could not be reached. Please retry later; the website itself is still available.");

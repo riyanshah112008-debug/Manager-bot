@@ -1,72 +1,205 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b13">
-<meta name="description" content="Starry is your Discord command center for security, moderation, automation, music and community management.">
-<meta property="og:title" content="Starry — Your Discord command center"><meta property="og:description" content="Protect your server, manage your community and keep everything in one place.">
-<title>Starry — Your Discord command center</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101512">
+<meta name="description" content="Starry is a focused Discord operations workspace for server protection, moderation, music and community management.">
+<meta property="og:title" content="Starry — Discord operations, in one workspace">
+<meta property="og:description" content="Manage your Discord server with a connected control center and clear module status.">
+<title>Starry — Discord operations, in one workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/landing.css?v=20261106-paperclip"><script src="/firebase-bridge.js?v=20261104i"></script><script src="/landing.js?v=20261104m" defer></script><script src="/ambient-3d.js?v=20261104i" defer></script>
+<link rel="stylesheet" href="/landing.css?v=20261106-paperclip">
+<link rel="stylesheet" href="/starry-design.css?v=20261203-rebuild1">
+<script src="/firebase-bridge.js?v=20261104i"></script>
+<script src="/landing.js?v=20261104m" defer></script>
 </head>
-<body><canvas id="starry-ambient" aria-hidden="true"></canvas><div class="noise"></div>
-<header class="site-header"><div class="nav-shell">
-<a class="brand" href="/" aria-label="Starry home"><span class="brand-mark"><span></span><span></span><span></span></span><span class="brand-name">starry<span>.</span></span></a>
-<button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-nav"><span></span><span></span></button>
-<nav class="primary-nav" id="primary-nav"><a href="#features">Features</a><a href="#system-map">System map</a><a href="#workspace">Dashboard</a></nav>
-<div class="nav-actions" id="landing-auth"><a class="button button-quiet button-small" id="landing-login" href="/auth/login">Sign in</a><div class="landing-profile" id="landing-profile" hidden><img id="landing-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Discord profile"><span id="landing-username">Discord user</span><a class="button button-quiet button-small" href="/dashboard.html">Dashboard</a><button class="button button-quiet button-small" id="landing-logout" type="button">Sign out</button></div><a class="button button-primary button-small" href="https://discord.com/oauth2/authorize?client_id=1513589513648345368&amp;permissions=8&amp;scope=bot%20applications.commands" target="_blank" rel="noopener noreferrer">Add to Discord ↗</a></div>
-</div></header>
+<body>
+<header class="site-header">
+  <div class="nav-shell">
+    <a class="brand" href="/" aria-label="Starry home">
+      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="brand-name">starry<span>.</span></span>
+    </a>
+    <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-nav">
+      <span></span><span></span>
+    </button>
+    <nav class="primary-nav" id="primary-nav" aria-label="Main navigation">
+      <a href="#features">Modules</a>
+      <a href="#system-map">How it works</a>
+      <a href="#workspace">Control center</a>
+      <a href="#faq">FAQ</a>
+      <a class="mobile-bot-install" href="https://discord.com/oauth2/authorize?client_id=1513589513648345368&amp;permissions=8&amp;scope=bot%20applications.commands" target="_blank" rel="noopener noreferrer">Add Starry to Discord ↗</a>
+    </nav>
+    <div class="nav-actions" id="landing-auth">
+      <a class="button button-quiet button-small" id="landing-login" href="/auth/login">Sign in</a>
+      <div class="landing-profile" id="landing-profile" hidden>
+        <img id="landing-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Discord profile">
+        <span id="landing-username">Discord user</span>
+        <a class="button button-quiet button-small" href="/dashboard.html">Dashboard</a>
+        <button class="button button-quiet button-small" id="landing-logout" type="button">Sign out</button>
+      </div>
+      <a class="button button-primary button-small" href="https://discord.com/oauth2/authorize?client_id=1513589513648345368&amp;permissions=8&amp;scope=bot%20applications.commands" target="_blank" rel="noopener noreferrer">Add to Discord <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</header>
+
 <main>
-<section class="hero section-wrap"><div class="hero-copy"><div class="eyebrow"><span class="status-dot"></span> THE ALL-IN-ONE DISCORD WORKSPACE</div>
-<h1>Your server.<br><span>Your rules.</span></h1><p class="hero-lead">Meet Starry: one connected place to protect your server, keep conversations healthy, manage your team and bring your community together.</p>
-<div class="hero-actions"><a class="button button-primary button-large" href="/auth/login">Open your dashboard <b>→</b></a><a class="button button-secondary button-large" href="#features">Explore features</a></div>
-<div class="auth-message" id="landing-auth-message" role="status" aria-live="polite" hidden></div>
-<div class="hero-proof"><span class="proof-line"></span><span>One Discord sign-in. One workspace. No confusing detours.</span></div></div>
-<div class="hero-visual"><div class="visual-glow"></div><div class="dashboard-preview">
-<div class="preview-top"><div class="preview-brand"><span class="mini-mark">✦</span> Starry Control Center</div><span class="live-pill"><i></i> WORKSPACE PREVIEW</span></div>
-<div class="preview-body"><aside class="preview-sidebar"><span class="side-label">YOUR SERVER</span><span class="side-item selected"><b>⌂</b> Overview</span><span class="side-item"><b>◈</b> Security</span><span class="side-item"><b>◎</b> AutoMod</span><span class="side-item"><b>≋</b> Moderation</span><span class="side-item"><b>♫</b> Music</span><span class="side-item"><b>▤</b> Tickets</span><div class="sidebar-server"><span class="server-avatar">S</span><span><strong>Server workspace</strong><small>Connected with Discord</small></span></div></aside>
-<div class="preview-main"><div class="preview-heading"><strong>Server overview</strong><span>● ALL SYSTEMS</span></div><div class="preview-stats"><div class="preview-stat"><small>Protection</small><b>Active</b></div><div class="preview-stat"><small>Modules</small><b>25</b></div><div class="preview-stat"><small>Control</small><b>Ready</b></div></div><div class="preview-panel"><div class="preview-panel-head"><b>Community activity</b><span>Last 7 days</span></div><div class="preview-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="preview-footer"><span>SECURITY <i></i></span><span>MODERATION <i></i></span><span>AUTOMATION <i></i></span></div></div></div></div>
-<div class="float-card fc1">◈ <span>Anti-nuke protection</span><b>READY</b></div><div class="float-card fc2">◎ <span>AutoMod filters</span><b>ACTIVE</b></div></div></section>
-<div class="trust-strip"><div class="trust-inner"><span>EVERYTHING YOUR SERVER NEEDS</span><b>PROTECT</b><b>MODERATE</b><b>AUTOMATE</b><b>CONNECT</b><b>GROW</b></div></div>
-<section class="section" id="features"><div class="wrap"><div class="section-heading"><div><div class="eyebrow">THE STARRY ECOSYSTEM</div><h2>Every feature has<br><span>its own place.</span></h2></div><p>Move beyond a wall of commands. Open a dedicated workspace for each part of your Discord community, with controls organized around the job.</p></div>
-<div class="feature-grid">
-<a class="feature-card" href="/security.html"><div class="feature-icon">◈</div><h3>Security & Anti-Nuke</h3><p>Configure protection thresholds and emergency response settings.</p></a>
-<a class="feature-card" href="/automod.html"><div class="feature-icon">◎</div><h3>AutoMod</h3><p>Manage spam, invites, mass pings and message protection.</p></a>
-<a class="feature-card" href="/moderation.html"><div class="feature-icon">⚒</div><h3>Moderation</h3><p>Access member actions with clear permission feedback.</p></a>
-<a class="feature-card" href="/tickets.html"><div class="feature-icon">▤</div><h3>Ticket system</h3><p>Configure support categories, staff roles and transcripts.</p></a>
-<a class="feature-card" href="/music.html"><div class="feature-icon">♫</div><h3>Music control</h3><p>Queue tracks and control playback from your workspace.</p></a>
-<a class="feature-card" href="/embeds.html"><div class="feature-icon">▧</div><h3>Embed Studio</h3><p>Compose rich Discord messages and send them to a channel.</p></a>
-<a class="feature-card" href="/roles.html"><div class="feature-icon">♙</div><h3>Role automation</h3><p>Manage member and bot role configuration.</p></a>
-<a class="feature-card" href="/logging.html"><div class="feature-icon">≋</div><h3>Audit logging</h3><p>Choose destinations for server activity and moderation logs.</p></a>
-<a class="feature-card" href="/booster.html"><div class="feature-icon">✦</div><h3>Booster Studio</h3><p>Manage supporter roles and sharing options.</p></a>
-<a class="feature-card" href="/giveaways.html"><div class="feature-icon">✳</div><h3>Giveaways</h3><p>A dedicated home for community engagement tools.</p></a>
-<a class="feature-card" href="/leveling.html"><div class="feature-icon">↗</div><h3>Leveling</h3><p>Member progression and rewards workspace.</p></a>
-<a class="feature-card" href="/settings.html"><div class="feature-icon">⚙</div><h3>Server settings</h3><p>Keep general configuration and channel destinations together.</p></a>
-</div></div></section>
-<section class="section architecture-section" id="system-map"><div class="wrap">
-<div class="section-heading"><div><div class="eyebrow">THE STARRY CONTROL PLANE</div><h2>One bot.<br><span>Four workspaces.</span></h2></div><p>See how Starry’s feature families fit together. Each workspace has a clear purpose, with the selected Discord server as the shared context.</p></div>
-<div class="system-flow" aria-label="Starry system overview">
-<div class="system-node discord-node"><span class="system-node-icon">◎</span><div><strong>Your Discord server</strong><small>Members · channels · roles</small></div></div>
-<div class="flow-connector"><span>CONNECTED SERVER CONTEXT</span><i></i></div>
-<div class="system-core"><div class="core-mark">✦</div><div><strong>STARRY</strong><small>Bot runtime & control center</small></div><span class="core-chip">ONE WORKSPACE</span></div>
-<div class="flow-connector"><span>FEATURE MODULES</span><i></i></div>
-<div class="system-pillars">
-<a class="pillar-card" href="/security.html"><span class="pillar-index">01 / PROTECT</span><span class="pillar-icon">◈</span><strong>Safety & moderation</strong><small>Security · AutoMod · moderation · verification · audit logs</small><span class="pillar-link">Open safety workspace →</span></a>
-<a class="pillar-card" href="/tickets.html"><span class="pillar-index">02 / CONNECT</span><span class="pillar-icon">⌂</span><strong>Community operations</strong><small>Welcome · tickets · roles · events · notifications</small><span class="pillar-link">Open community workspace →</span></a>
-<a class="pillar-card" href="/giveaways.html"><span class="pillar-index">03 / ENGAGE</span><span class="pillar-icon">✳</span><strong>Member engagement</strong><small>Giveaways · leveling · economy · booster rewards</small><span class="pillar-link">Open engagement workspace →</span></a>
-<a class="pillar-card" href="/music.html"><span class="pillar-index">04 / OPERATE</span><span class="pillar-icon">⌘</span><strong>Tools & infrastructure</strong><small>Music · embeds · utilities · multi-bot · settings</small><span class="pillar-link">Open tools workspace →</span></a>
-</div>
-<p class="system-footnote">Module availability and live status are shown inside the authenticated dashboard. This map is a product overview, not a live health monitor.</p>
-</div></div></section>
-<section class="split-section" id="workspace"><div class="wrap split-inner"><div class="split-copy"><div class="eyebrow">MADE FOR REAL SERVER ADMINS</div><h2>Less dashboard chaos.<br><span>More control.</span></h2><p>Sign in once with Discord, choose a server you manage and move between feature pages without being bounced back through authentication every time.</p><a class="button button-primary" href="/auth/login">Enter Starry Control Center →</a><ul class="check-list"><li>One connected Discord account</li><li>Server selector shared across feature pages</li><li>Mobile-friendly navigation and controls</li><li>Honest status messages when a backend feature is not connected</li></ul></div>
-<div class="control-stack"><div class="control-row"><div class="feature-icon">◈</div><div><strong>Server protection</strong><small>Security controls and thresholds</small></div><em>READY</em></div><div class="control-row"><div class="feature-icon">◎</div><div><strong>Message safety</strong><small>AutoMod filters and spam settings</small></div><em>READY</em></div><div class="control-row"><div class="feature-icon">♫</div><div><strong>Music room</strong><small>Playback and queue controls</small></div><em>READY</em></div><div class="control-row"><div class="feature-icon">▤</div><div><strong>Community tools</strong><small>Tickets, roles and booster settings</small></div><em>READY</em></div></div></div></section>
-<section class="section" id="faq"><div class="wrap"><div class="section-heading"><div><div class="eyebrow">GOOD TO KNOW</div><h2>Quick answers.</h2></div><p>Starry is designed to keep your management flow straightforward and transparent.</p></div><div class="faq-grid">
-<div class="faq-item"><button class="faq-question" aria-expanded="false">How do I open the dashboard?</button><div class="faq-answer" hidden>Choose Sign in or Open your dashboard, authorize Starry with Discord, then select a server where you have management permissions.</div></div>
-<div class="faq-item"><button class="faq-question" aria-expanded="false">Do I need to sign in for every feature?</button><div class="faq-answer" hidden>No. The dashboard uses one Discord session across its feature pages. If the session expires, it will ask you to sign in again.</div></div>
-<div class="faq-item"><button class="faq-question" aria-expanded="false">Are all modules fully connected?</button><div class="faq-answer" hidden>Only controls backed by the current Starry API should be used to make changes. Pages without a connected API are clearly identified instead of showing pretend controls.</div></div>
-<div class="faq-item"><button class="faq-question" aria-expanded="false">Where can I report an issue?</button><div class="faq-answer" hidden>Use the Support page to report an issue. Never post bot tokens or private credentials.</div></div>
-</div></div></section>
-<section class="cta-section"><div class="wrap"><div class="cta-panel"><div class="eyebrow" style="justify-content:center">YOUR COMMUNITY. YOUR CONTROL.</div><h2>Make room for <span>better communities.</span></h2><p>Connect your Discord account and manage your server from one focused workspace.</p><a class="button button-primary button-large" href="/auth/login">Launch Starry dashboard →</a></div></div></section>
+  <section class="hero section-wrap">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span> DISCORD OPERATIONS WORKSPACE</div>
+      <h1>Clear controls.<br><span>Better communities.</span></h1>
+      <p class="hero-lead">Starry brings server protection, moderation, music and community tools into one connected control center. Sign in with Discord, choose a server and work from a single place.</p>
+      <div class="hero-actions">
+        <a class="button button-primary button-large" href="/auth/login">Open control center <b aria-hidden="true">→</b></a>
+        <a class="button button-secondary button-large" href="#features">Explore modules</a>
+      </div>
+      <div class="auth-message" id="landing-auth-message" role="status" aria-live="polite" hidden></div>
+      <div class="hero-proof"><span class="proof-line" aria-hidden="true"></span><span>Discord sign-in · Server-scoped controls · Clear module status</span></div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="product-window" aria-label="Illustrative preview of the Starry Control Center">
+        <div class="product-top">
+          <div class="product-brand"><span class="product-brand-mark" aria-hidden="true">S</span> STARRY / CONTROL CENTER</div>
+          <span class="product-preview-label">INTERFACE PREVIEW</span>
+        </div>
+        <div class="product-layout">
+          <aside class="product-nav" aria-label="Preview navigation">
+            <span class="product-nav-label">WORKSPACES</span>
+            <span class="product-nav-item is-selected">Overview</span>
+            <span class="product-nav-item">Protection</span>
+            <span class="product-nav-item">Moderation</span>
+            <span class="product-nav-item">Community</span>
+            <span class="product-nav-item">Music</span>
+            <span class="product-nav-item">Settings</span>
+          </aside>
+          <div class="product-main">
+            <div class="product-main-head">
+              <div><small>SERVER WORKSPACE</small><h2>Control overview</h2></div>
+              <span class="product-chip">SELECT A SERVER</span>
+            </div>
+            <div class="product-card-grid">
+              <div class="product-card"><small>01 / PROTECT</small><strong>Server safety</strong><span>Security · Verification</span></div>
+              <div class="product-card"><small>02 / MODERATE</small><strong>Member care</strong><span>AutoMod · Staff actions</span></div>
+              <div class="product-card"><small>03 / CONNECT</small><strong>Community</strong><span>Tickets · Roles · Events</span></div>
+              <div class="product-card"><small>04 / OPERATE</small><strong>Server tools</strong><span>Music · Embeds · Settings</span></div>
+            </div>
+            <div class="product-note">Illustrative interface. Live availability and server permissions are checked after Discord sign-in.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="trust-strip">
+    <div class="trust-inner">
+      <span>BUILT AROUND THE WORK</span><b>PROTECT</b><b>MODERATE</b><b>CONNECT</b><b>OPERATE</b><b>IMPROVE</b>
+    </div>
+  </div>
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section-heading">
+        <div><div class="eyebrow">THE MODULE DIRECTORY</div><h2>Tools grouped by<br><span>what admins do.</span></h2></div>
+        <p>Open a dedicated workspace for each server task. Controls that are connected to the live API can make changes; modules without a supported web API are identified honestly.</p>
+      </div>
+      <div class="feature-grid">
+        <a class="feature-card" href="/security.html"><span class="feature-icon">01</span><h3>Security & anti-nuke</h3><p>Review the server protection workspace and its available controls.</p></a>
+        <a class="feature-card" href="/verification.html"><span class="feature-icon">02</span><h3>Member verification</h3><p>Configure the server's verification experience and role flow.</p></a>
+        <a class="feature-card" href="/automod.html"><span class="feature-icon">03</span><h3>AutoMod</h3><p>Manage supported message filters and server-wide settings.</p></a>
+        <a class="feature-card" href="/moderation.html"><span class="feature-icon">04</span><h3>Moderation</h3><p>Run staff actions with Discord permission and hierarchy checks.</p></a>
+        <a class="feature-card" href="/tickets.html"><span class="feature-icon">05</span><h3>Support tickets</h3><p>Organize support categories, staff routing and transcripts.</p></a>
+        <a class="feature-card" href="/roles.html"><span class="feature-icon">06</span><h3>Roles & members</h3><p>Work with role configuration and community access.</p></a>
+        <a class="feature-card" href="/music.html"><span class="feature-icon">07</span><h3>Music control</h3><p>Manage playback, queues and supported audio settings.</p></a>
+        <a class="feature-card" href="/embeds.html"><span class="feature-icon">08</span><h3>Embed Studio</h3><p>Compose Discord messages and preview them before publishing.</p></a>
+        <a class="feature-card" href="/logging.html"><span class="feature-icon">09</span><h3>Audit logging</h3><p>Route supported server events to the channels you choose.</p></a>
+        <a class="feature-card" href="/giveaways.html"><span class="feature-icon">10</span><h3>Community engagement</h3><p>Open giveaways, leveling, birthdays and event workspaces.</p></a>
+        <a class="feature-card" href="/multibot.html"><span class="feature-icon">11</span><h3>Multi-bot operations</h3><p>Review worker connections and service-node information.</p></a>
+        <a class="feature-card" href="/settings.html"><span class="feature-icon">12</span><h3>Server settings</h3><p>Keep server-wide preferences and general configuration together.</p></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section architecture-section" id="system-map">
+    <div class="wrap">
+      <div class="section-heading">
+        <div><div class="eyebrow">HOW THE WORKSPACE FITS TOGETHER</div><h2>One server context.<br><span>Four work areas.</span></h2></div>
+        <p>Your selected Discord server is the shared context for the control center. The navigation keeps related jobs together rather than scattering them across separate tools.</p>
+      </div>
+      <div class="system-flow" aria-label="Starry workspace structure">
+        <div class="system-node discord-node"><span class="system-node-icon">D</span><div><strong>Your Discord server</strong><small>Members · channels · roles</small></div></div>
+        <div class="flow-connector"><span>SERVER CONTEXT</span><i></i></div>
+        <div class="system-core"><div class="core-mark">S</div><div><strong>STARRY</strong><small>Bot runtime and web control center</small></div><span class="core-chip">SHARED WORKSPACE</span></div>
+        <div class="flow-connector"><span>MODULE GROUPS</span><i></i></div>
+        <div class="system-pillars">
+          <a class="pillar-card" href="/security.html"><span class="pillar-index">01 / PROTECT</span><span class="pillar-icon">01</span><strong>Safety & moderation</strong><small>Security · AutoMod · verification · staff actions</small><span class="pillar-link">Open safety modules →</span></a>
+          <a class="pillar-card" href="/tickets.html"><span class="pillar-index">02 / CONNECT</span><span class="pillar-icon">02</span><strong>Community operations</strong><small>Welcome · tickets · roles · events · birthdays</small><span class="pillar-link">Open community modules →</span></a>
+          <a class="pillar-card" href="/giveaways.html"><span class="pillar-index">03 / ENGAGE</span><span class="pillar-icon">03</span><strong>Member engagement</strong><small>Giveaways · leveling · economy · booster tools</small><span class="pillar-link">Open engagement modules →</span></a>
+          <a class="pillar-card" href="/music.html"><span class="pillar-index">04 / OPERATE</span><span class="pillar-icon">04</span><strong>Server operations</strong><small>Music · embeds · utilities · multi-bot · settings</small><span class="pillar-link">Open operations modules →</span></a>
+        </div>
+        <p class="system-footnote">This is a product map, not a live service-health monitor. The dashboard checks permissions and API availability for the selected server.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="split-section" id="workspace">
+    <div class="wrap split-inner">
+      <div class="split-copy">
+        <div class="eyebrow">A CONTROL CENTER, NOT A COMMAND LIST</div>
+        <h2>Less switching.<br><span>More clarity.</span></h2>
+        <p>Connect your Discord account once, choose a server where Starry is installed and move between its workspaces. The dashboard keeps server context in view and reports when a feature needs setup or is not connected to a web control.</p>
+        <a class="button button-primary" href="/auth/login">Enter the control center →</a>
+        <ul class="check-list">
+          <li>Discord OAuth sign-in and server selection</li>
+          <li>Server-scoped settings and authenticated actions</li>
+          <li>Responsive navigation for desktop and mobile</li>
+          <li>Clear feedback instead of pretend switches</li>
+        </ul>
+      </div>
+      <div class="control-stack">
+        <div class="control-row"><span class="feature-icon">01</span><div><strong>Connect Discord</strong><small>Authorize Starry through Discord OAuth.</small></div><em>STEP 01</em></div>
+        <div class="control-row"><span class="feature-icon">02</span><div><strong>Select a server</strong><small>Choose a server where you have access.</small></div><em>STEP 02</em></div>
+        <div class="control-row"><span class="feature-icon">03</span><div><strong>Open a workspace</strong><small>Use supported controls and inspect module status.</small></div><em>STEP 03</em></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap">
+      <div class="section-heading">
+        <div><div class="eyebrow">BEFORE YOU CONNECT</div><h2>Useful to know.</h2></div>
+        <p>Starry keeps the sign-in and server-management flow explicit, with clear messages when something needs attention.</p>
+      </div>
+      <div class="faq-grid">
+        <div class="faq-item"><button class="faq-question" type="button" aria-expanded="false">How do I open the control center?</button><div class="faq-answer" hidden>Choose Sign in or Open control center, authorize Starry with Discord and select a server where Starry is installed and you have the required permissions.</div></div>
+        <div class="faq-item"><button class="faq-question" type="button" aria-expanded="false">Do I need to sign in for every module?</button><div class="faq-answer" hidden>No. The dashboard shares one Discord session across its feature pages. When the session expires, it asks you to sign in again.</div></div>
+        <div class="faq-item"><button class="faq-question" type="button" aria-expanded="false">Are all web controls available?</button><div class="faq-answer" hidden>Only controls backed by a verified Starry API should make changes. Pages without a connected dashboard API are labelled rather than displaying non-functional switches.</div></div>
+        <div class="faq-item"><button class="faq-question" type="button" aria-expanded="false">Where can I get help?</button><div class="faq-answer" hidden>Open the Support workspace or Documentation page. Never share Discord bot tokens, OAuth secrets or payment credentials in a support message.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <div class="wrap">
+      <div class="cta-panel">
+        <div class="eyebrow">YOUR SERVER, IN FOCUS</div>
+        <h2>Run your community<br><span>with more clarity.</span></h2>
+        <p>Connect Discord and open the Starry Control Center.</p>
+        <a class="button button-primary button-large" href="/auth/login">Launch Starry →</a>
+      </div>
+    </div>
+  </section>
 </main>
-<footer class="site-footer"><div class="footer-inner"><a class="brand" href="/"><span class="brand-mark"><span></span><span></span><span></span></span><span class="brand-name">starry<span>.</span></span></a><span>Starry · Discord management, thoughtfully connected.</span><div class="footer-links"><a href="/docs.html">Documentation</a><a href="/support.html">Support</a></div></div></footer>
-</body></html>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a class="brand" href="/" aria-label="Starry home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand-name">starry<span>.</span></span></a>
+    <span>Starry · Discord management, clearly organized.</span>
+    <div class="footer-links"><a href="/docs.html">Documentation</a><a href="/support.html">Support</a></div>
+  </div>
+</footer>
+</body>
+</html>

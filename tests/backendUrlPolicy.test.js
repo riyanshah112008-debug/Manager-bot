@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -154,5 +155,35 @@ test('dynamic URLs in the dashboard shell are scheme-validated', () => {
         grepRepo(['-E', "href=\"'\\\\\\+esc\\(invite\\)", '--', WORKSPACE_JS]),
         '',
         'Unvalidated invite URLs must never be interpolated into href attributes.'
+    );
+});
+
+
+test('OAuth session tokens are not transported in URL query strings', () => {
+    assert.equal(
+        grepRepo(['-F', 'req.query.session', '--', SERVER_JS]),
+        '',
+        'Dashboard sessions must be authenticated with a bearer token, not a URL query parameter.'
+    );
+    assert.ok(
+        grepRepo(['-F', 'dashboard.html#handoff=', '--', SERVER_JS]),
+        'The OAuth callback must use a fragment handoff code rather than putting the dashboard session in a URL query.'
+    );
+    assert.ok(
+        grepRepo(['-F', "app.post('/auth/exchange'", '--', SERVER_JS]),
+        'The backend must redeem one-time OAuth handoff codes before issuing dashboard sessions.'
+    );
+});
+
+
+test('OAuth callback requires and consumes a Turnstile-issued grant before token exchange', () => {
+    const dashboardServer = fs.readFileSync(path.join(REPO_ROOT, SERVER_JS), 'utf8');
+    const grantCheck = dashboardServer.indexOf('await consumeOAuthLoginGrant(returnedState');
+    const tokenExchange = dashboardServer.indexOf("fetch('https://discord.com/api/oauth2/token'");
+    assert.ok(grantCheck >= 0, 'OAuth callback must consume a server-side login grant.');
+    assert.ok(tokenExchange > grantCheck, 'The login grant must be consumed before exchanging the Discord authorization code.');
+    assert.ok(
+        grepRepo(['-F', 'issueOAuthLoginGrant(state, { model: loginGrantModel })', '--', 'src/modules/turnstileLogin.js']),
+        'Only the Turnstile-success route may issue the callback login grant.'
     );
 });

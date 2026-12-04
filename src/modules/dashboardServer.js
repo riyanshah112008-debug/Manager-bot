@@ -14,6 +14,8 @@ const PaymentOrder = require('../models/PaymentOrder');
 const BoosterRole = require('../models/BoosterRole');
 const User = require('../models/User');
 const OAuthSession = require('../models/OAuthSession');
+const OAuthLoginHandoff = require('../models/OAuthLoginHandoff');
+const OAuthLoginGrant = require('../models/OAuthLoginGrant');
 const { StarryAudioEngine } = require('../utils/nativeAudioEngine');
 const { getActiveMusicPlayer } = require('../utils/musicPlayerResolver');
 const { getPublicUrl } = require('../utils/tunnelManager');
@@ -30,6 +32,10 @@ const { setupSupportDeskRoutes } = require('./supportDesk');
 const { setupPhoneSyncRoutes } = require('./phoneSync');
 const { recordAuditEvent, getAuditTrail } = require('../utils/auditTrail');
 const { escapeHtml, safeHttpsUrl } = require('../utils/htmlSecurity');
+const { setupTurnstileLoginRoutes } = require('./turnstileLogin');
+const { isTurnstileConfigured } = require('../utils/turnstile');
+const { consumeOAuthHandoff, hashHandoffCode } = require('../utils/oauthHandoff');
+const { consumeOAuthLoginGrant } = require('../utils/oauthLoginGrant');
 
 // Short-lived cache backed by MongoDB so sessions survive Render restarts.
 const userSessions = new Map();
@@ -88,6 +94,9 @@ function setupDashboardRoutes(app, client) {
 
     app.use('/api/', apiLimiter);
 
+    // Require server-verified Turnstile before starting Discord OAuth.
+    setupTurnstileLoginRoutes(app, client);
+
     // Structured audit trail: record who changed what, when, and whether it succeeded.
     const auditWrite = (req, action, details = {}) => recordAuditEvent({
         guildId: req.guild?.id || req.params?.id,
@@ -120,7 +129,6 @@ function setupDashboardRoutes(app, client) {
         const authHeader = req.headers.authorization;
         let token = null;
         if (authHeader && authHeader.startsWith('Bearer ')) token = authHeader.slice(7).trim();
-        else if (req.query.session) token = String(req.query.session);
         if (!token || token.length > 4096) return null;
         const now = Date.now();
         const tokenHash = hashSessionToken(token);
@@ -332,37 +340,14 @@ function setupDashboardRoutes(app, client) {
             redirectUriMismatch,
             mongoConfigured: Boolean(process.env.MONGO_URI),
             mongoConnected,
-            sessionStoreReady: mongoConnected
+            sessionStoreReady: mongoConnected,
+            turnstileConfigured: isTurnstileConfigured()
         });
     });
 
     // OAuth state is held in a short-lived HttpOnly cookie so it survives a
     // Render restart and works without process-local session state.
-    app.get('/auth/login', actionLimiter, (req, res) => {
-        const clientId = process.env.CLIENT_ID || process.env.APPLICATION_ID || client.user?.id || '1513589513648345368';
-        if (process.env.DISCORD_REDIRECT_URI) {
-            try {
-                if (new URL(process.env.DISCORD_REDIRECT_URI).host !== req.get('host')) {
-                    console.warn('DISCORD_REDIRECT_URI host does not match this service host. Discord will send users to the configured callback host; update the environment variable or the Discord OAuth redirect list.');
-                }
-            } catch (_) {}
-        }
-        const host = req.get('host');
-        const proto = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-        const publicBase = (process.env.RENDER_EXTERNAL_URL || getPublicUrl() || `${proto}://${host}`).replace(/\/+$/, '');
-        const redirectUri = process.env.DISCORD_REDIRECT_URI || `${publicBase}/auth/callback`;
-        const state = crypto.randomBytes(24).toString('hex');
-        const secureCookie = proto === 'https' ? '; Secure' : '';
-        res.set('Set-Cookie', `starry_oauth_state=${state}; Max-Age=600; Path=/auth/callback; HttpOnly; SameSite=Lax${secureCookie}`);
-        res.set('Cache-Control', 'no-store');
-        const authUrl = new URL('https://discord.com/oauth2/authorize');
-        authUrl.searchParams.set('client_id', clientId);
-        authUrl.searchParams.set('redirect_uri', redirectUri);
-        authUrl.searchParams.set('response_type', 'code');
-        authUrl.searchParams.set('scope', 'identify guilds email');
-        authUrl.searchParams.set('state', state);
-        res.redirect(authUrl.toString());
-    });
+    // OAuth login is handled by setupTurnstileLoginRoutes above.
 
     app.get('/auth/callback', actionLimiter, async (req, res) => {
         const code = typeof req.query.code === 'string' ? req.query.code : '';
@@ -377,11 +362,27 @@ function setupDashboardRoutes(app, client) {
         const cookieState = cookiePart ? cookiePart.slice('starry_oauth_state='.length) : '';
         const secureCookie = (req.secure || req.headers['x-forwarded-proto'] === 'https') ? '; Secure' : '';
         res.set('Set-Cookie', `starry_oauth_state=; Max-Age=0; Path=/auth/callback; HttpOnly; SameSite=Lax${secureCookie}`);
-        if (req.query.error) return res.redirect(`${frontendBase}/?error=discord_authorization_denied`);
         const validState = returnedState && cookieState &&
             returnedState.length === cookieState.length &&
             crypto.timingSafeEqual(Buffer.from(returnedState), Buffer.from(cookieState));
         if (!validState) return res.redirect(`${frontendBase}/?error=oauth_state_invalid`);
+
+        // The cookie/state pair alone is client-controlled. Require the
+        // short-lived server grant issued only after Siteverify succeeds.
+        let loginGrantConsumed = false;
+        try {
+            loginGrantConsumed = await consumeOAuthLoginGrant(returnedState, {
+                model: OAuthLoginGrant
+            });
+        } catch (error) {
+            console.error('Discord OAuth login grant lookup failed:', error);
+            return res.redirect(`${frontendBase}/?error=oauth_login_grant_unavailable`);
+        }
+        if (!loginGrantConsumed) {
+            return res.redirect(`${frontendBase}/?error=oauth_login_grant_invalid`);
+        }
+
+        if (req.query.error) return res.redirect(`${frontendBase}/?error=discord_authorization_denied`);
         if (!code) return res.redirect(`${frontendBase}/?error=no_code`);
 
         const clientId = process.env.CLIENT_ID || process.env.APPLICATION_ID || client.user?.id || '1513589513648345368';
@@ -458,13 +459,45 @@ function setupDashboardRoutes(app, client) {
                 discordRefreshTokenEncrypted: sessionData.discordRefreshTokenEncrypted,
                 expiresAt
             });
+            const handoffCode = crypto.randomBytes(32).toString('hex');
+            await OAuthLoginHandoff.create({
+                tokenHash: hashHandoffCode(handoffCode),
+                sessionTokenEncrypted: encryptOAuthSecret(sessionToken),
+                expiresAt: new Date(Date.now() + 60 * 1000)
+            });
             userSessions.set(sessionToken, sessionData);
-            res.set('Cache-Control', 'no-store');
-            return res.redirect(`${frontendBase}/dashboard.html?session=${encodeURIComponent(sessionToken)}`);
+            res.set({
+                'Cache-Control': 'no-store',
+                'Referrer-Policy': 'no-referrer'
+            });
+            // Only the short-lived, single-use handoff code is placed in a fragment;
+            // the long-lived dashboard session token never enters a browser URL.
+            return res.redirect(303, `${frontendBase}/dashboard.html#handoff=${encodeURIComponent(handoffCode)}`);
         } catch (error) {
             console.error('Discord OAuth callback failed:', error);
             const storageUnavailable = mongoose.connection.readyState !== 1;
             return res.redirect(`${frontendBase}/?error=${storageUnavailable ? 'session_store_unavailable' : 'session_store_failed'}`);
+        }
+    });
+
+    app.post('/auth/exchange', actionLimiter, async (req, res) => {
+        res.set('Cache-Control', 'no-store, private');
+        const handoffCode = typeof req.body?.code === 'string' ? req.body.code : '';
+        if (!handoffCode) return res.status(400).json({ success: false, error: 'OAuth handoff code is required.' });
+        if (mongoose.connection.readyState !== 1) {
+            return res.status(503).json({ success: false, error: 'Session service temporarily unavailable. Please retry.' });
+        }
+
+        try {
+            const sessionToken = await consumeOAuthHandoff(handoffCode, {
+                model: OAuthLoginHandoff,
+                decrypt: decryptOAuthSecret
+            });
+            if (!sessionToken) return res.status(401).json({ success: false, error: 'OAuth handoff expired or already used. Please sign in again.' });
+            return res.json({ success: true, sessionToken });
+        } catch (error) {
+            console.error('OAuth handoff exchange failed:', error);
+            return res.status(503).json({ success: false, error: 'Could not complete sign-in. Please retry.' });
         }
     });
 
