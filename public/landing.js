@@ -47,7 +47,6 @@
     profile_failed: "Starry could not retrieve your Discord profile. Please try again in a moment.",
     guilds_failed: "Starry could not retrieve your Discord server list. Please try again.",
     session_store_unavailable: "Sign-in reached Starry, but its MongoDB session store is disconnected. The backend needs its database connection restored.",
-    session_exchange_failed: "Starry could not complete the secure sign-in handoff. Please start Discord sign-in again.",
     session_store_failed: "Discord approved the sign-in, but Starry could not save your session. The backend session database needs attention.",
     oauth_error: "Starry could not finish sign-in. Check the backend logs for the OAuth callback error."
   };
@@ -118,15 +117,12 @@
     logout.disabled = true;
     logout.textContent = "Signing out…";
     try { await fetch("/auth/logout", { method: "POST", cache: "no-store" }); } catch (_) {}
-    try { localStorage.removeItem("starry_dashboard_session"); } catch (_) {}
-    try { sessionStorage.removeItem("starry_dashboard_session"); } catch (_) {}
     window.location.reload();
   });
 
   loadDiscordProfile();
   checkAuthService();
 
-  // A session can be captured from the OAuth return URL before this script runs.
-  // Re-check once after the browser has restored local storage on navigation.
+  // The callback issues the HttpOnly session cookie before redirecting here.
   window.addEventListener("pageshow", () => loadDiscordProfile());
 })();
