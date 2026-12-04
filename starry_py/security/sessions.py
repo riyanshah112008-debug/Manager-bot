@@ -198,6 +198,45 @@ class SessionService:
             self._cache[token] = session
         return session
 
+    async def update_discord_guilds(
+        self,
+        token: str,
+        guilds: Sequence[Mapping[str, Any]],
+        encrypted_refresh_token: str,
+        *,
+        now: datetime | None = None,
+    ) -> bool:
+        """Persist a refreshed guild snapshot and rotated encrypted refresh token."""
+        if not isinstance(token, str) or not token or len(token) > MAX_SESSION_TOKEN_LENGTH:
+            return False
+        if not isinstance(encrypted_refresh_token, str) or not encrypted_refresh_token:
+            return False
+        normalized_guilds = [
+            dict(guild) for guild in guilds if isinstance(guild, Mapping)
+        ]
+        current = _utc_now(now)
+        result = await self._collection.update_one(
+            {
+                "tokenHash": hash_session_token(token),
+                "expiresAt": {"$gt": current},
+            },
+            {
+                "$set": {
+                    "guilds": normalized_guilds,
+                    "discordRefreshTokenEncrypted": encrypted_refresh_token,
+                    "updatedAt": current,
+                }
+            },
+        )
+        if getattr(result, "matched_count", 0) < 1:
+            return False
+        async with self._cache_lock:
+            cached = self._cache.get(token)
+            if cached is not None:
+                cached.guilds = normalized_guilds
+                cached.discord_refresh_token_encrypted = encrypted_refresh_token
+        return True
+
     async def delete_session(self, token: object) -> bool:
         """Remove a session cache entry and its hashed persistent record."""
         if not isinstance(token, str) or not token or len(token) > MAX_SESSION_TOKEN_LENGTH:
