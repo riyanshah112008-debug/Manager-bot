@@ -14,6 +14,8 @@ from starry_py.security.discord_oauth import (
     exchange_discord_authorization_code,
     fetch_discord_user_and_guilds,
     get_manageable_guilds,
+    fetch_discord_guilds,
+    refresh_discord_access_token,
 )
 
 
@@ -176,3 +178,52 @@ def test_manageable_guild_filter_uses_discord_permission_bits() -> None:
         {"id": "5", "name": "Bad permissions", "permissions": "bad"},
     ]
     assert [guild["id"] for guild in get_manageable_guilds(guilds)] == ["1", "2", "3"]
+
+
+def test_refresh_token_rotation_and_live_guild_fetch() -> None:
+    calls: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append((request.method, request.url.path))
+        if request.url.path == "/api/oauth2/token":
+            assert "grant_type=refresh_token" in request.content.decode()
+            assert "refresh_token=old-refresh" in request.content.decode()
+            return httpx.Response(
+                200,
+                json={
+                    "access_token": "new-access",
+                    "refresh_token": "rotated-refresh",
+                },
+            )
+        if request.url.path == "/api/users/@me/guilds":
+            assert request.headers["Authorization"] == "Bearer new-access"
+            return httpx.Response(
+                200,
+                json=[{"id": "123", "name": "Live Guild", "owner": True}],
+            )
+        return httpx.Response(404, json={})
+
+    async def scenario() -> tuple[dict[str, str], list[dict[str, Any]]]:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            tokens = await refresh_discord_access_token(
+                client,
+                client_id="client-id",
+                client_secret="client-secret",
+                refresh_token="old-refresh",
+            )
+            guilds = await fetch_discord_guilds(
+                client,
+                access_token=tokens["access_token"],
+            )
+            return tokens, guilds
+
+    tokens, guilds = run(scenario())
+    assert tokens == {
+        "access_token": "new-access",
+        "refresh_token": "rotated-refresh",
+    }
+    assert guilds == [{"id": "123", "name": "Live Guild", "owner": True}]
+    assert calls == [
+        ("POST", "/api/oauth2/token"),
+        ("GET", "/api/users/@me/guilds"),
+    ]
