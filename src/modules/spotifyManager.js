@@ -67,6 +67,9 @@ class SpotifyManager {
     }
 
     getOAuthUrl(redirectUri, state) {
+        if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET) {
+            throw new Error('Spotify OAuth is not configured on this Starry service.');
+        }
         if (typeof state !== 'string' || !/^[a-f0-9]{64}$/.test(state)) {
             throw new TypeError('A server-issued Spotify OAuth state is required.');
         }
