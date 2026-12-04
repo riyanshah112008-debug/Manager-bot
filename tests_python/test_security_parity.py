@@ -76,8 +76,8 @@ def test_oauth_grant_issues_hashed_state_with_ten_minute_ttl() -> None:
     assert collection.records[0]["stateHash"] == hash_oauth_state(state)
     assert collection.records[0]["expiresAt"] == now + OAUTH_GRANT_TTL
     assert state not in repr(collection.records)
-    assert (["stateHash", 1], {"unique": True}) in collection.indexes
-    assert (["expiresAt", 1], {"expireAfterSeconds": 0}) in collection.indexes
+    assert ([("stateHash", 1)], {"unique": True}) in collection.indexes
+    assert ([("expiresAt", 1)], {"expireAfterSeconds": 0}) in collection.indexes
 
 
 @pytest.mark.parametrize("invalid", ["", "a" * 47, "g" * 48, "A" * 48, 123, None])
