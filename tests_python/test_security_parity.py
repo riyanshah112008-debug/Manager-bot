@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 import pytest
+from urllib.parse import parse_qs
 
 from starry_py.security.oauth import (
     OAUTH_GRANT_TTL,
@@ -169,8 +170,7 @@ def test_turnstile_posts_to_cloudflare_and_validates_response() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         captured["url"] = str(request.url)
-        captured["form"] = dict(request.content.decode().split("&") and
-                                (part.split("=", 1) for part in request.content.decode().split("&")))
+        captured["form"] = {key: values[0] for key, values in parse_qs(request.content.decode()).items()}
         return httpx.Response(
             200,
             json={"success": True, "hostname": "login.example.com", "action": "login"},
@@ -228,8 +228,8 @@ def test_turnstile_rejects_bad_input_and_network_errors() -> None:
 
     run(bad_input())
 
-    async def failed_request(_request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("offline")
+    def failed_request(_request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("offline", request=_request)
 
     async def unavailable() -> dict[str, Any]:
         async with httpx.AsyncClient(transport=httpx.MockTransport(failed_request)) as client:
