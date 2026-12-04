@@ -8,7 +8,7 @@ Starry is a Discord management bot with a web control center. **Render is the in
 - **MongoDB:** persistent application storage. Configure `MONGO_URI` in Render; do not rely on the container filesystem for durable data.
 - **Cloudflare Turnstile:** protects Discord OAuth sign-in. Both Site Key and Secret Key are required; server-side Siteverify fails closed if they are missing or invalid.
 - **Spotify OAuth:** account linking only. Register the exact Render callback URL `https://YOUR-RENDER-HOST/api/spotify/callback` in the Spotify Developer Dashboard and set `SPOTIFY_REDIRECT_URI`.
-- **Firebase:** retained for the optional phone-database relay. The old Firebase Hosting workflow is still present as a temporary fallback until Render is verified; remove/disable that legacy workflow during the final Render cutover.
+- **Firebase:** retained only for the optional phone-database relay and as a legacy-domain redirect. The old Firebase Hosting domains redirect visitors to the canonical Render website; Firebase is not a second website or dashboard origin.
 - **Supabase:** not currently a production dependency. No production data is migrated to Supabase by this deployment.
 
 ## Render deployment
