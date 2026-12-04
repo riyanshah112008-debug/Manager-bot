@@ -295,7 +295,7 @@ def create_auth_router(settings: Settings) -> APIRouter:
 
     @router.post("/auth/login")
     async def auth_login_submit(request: Request) -> Response:
-        if not login_limiter.allow(f"login:{_request_ip(request)}"):
+        if not login_limiter.allow(f"login:{_request_ip(request, settings)}"):
             return _challenge_page(
                 settings,
                 status_code=429,
@@ -342,7 +342,7 @@ def create_auth_router(settings: Settings) -> APIRouter:
                 token=token,
                 secret=settings.turnstile_secret_key,
                 hostname=request.url.hostname,
-                remote_ip=_request_ip(request),
+                remote_ip=_request_ip(request, settings),
             )
         except Exception as exc:
             logger.error("Turnstile verification failed (%s)", type(exc).__name__)
@@ -407,7 +407,7 @@ def create_auth_router(settings: Settings) -> APIRouter:
     async def auth_callback(request: Request) -> Response:
         base_url = _base_url(settings)
         secure = _cookie_secure(base_url)
-        if not action_limiter.allow(_request_ip(request)):
+        if not action_limiter.allow(_request_ip(request, settings)):
             return _error_redirect(base_url, "oauth_rate_limited", secure=secure)
 
         code = request.query_params.get("code", "")
@@ -507,7 +507,7 @@ def create_auth_router(settings: Settings) -> APIRouter:
 
     @router.post("/auth/exchange")
     async def auth_exchange(request: Request) -> JSONResponse:
-        if not action_limiter.allow(_request_ip(request)):
+        if not action_limiter.allow(_request_ip(request, settings)):
             return _no_store(
                 JSONResponse(
                     {"success": False, "error": "Rate limit exceeded for actions."},
