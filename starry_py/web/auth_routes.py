@@ -128,7 +128,8 @@ def _error_redirect(
     *,
     secure: bool,
 ) -> RedirectResponse:
-    target = f"{base_url}/?{urlencode({'error': error})}" if base_url else f"/?{urlencode({'error': error})}"
+    query = urlencode({"error": error})
+    target = f"{base_url}/?{query}" if base_url else f"/?{query}"
     response = RedirectResponse(target, status_code=302)
     _clear_state_cookie(response, secure=secure)
     _no_store(response)
@@ -506,7 +507,10 @@ def create_auth_router(settings: Settings) -> APIRouter:
         if not _auth_ready(request):
             return _no_store(
                 JSONResponse(
-                    {"success": False, "error": "Session service temporarily unavailable. Please retry."},
+                    {
+                        "success": False,
+                        "error": "Session service temporarily unavailable. Please retry.",
+                    },
                     status_code=503,
                 ),
                 private=True,
@@ -554,7 +558,10 @@ def create_auth_router(settings: Settings) -> APIRouter:
                 ),
                 private=True,
             )
-        return _no_store(JSONResponse({"success": True, "sessionToken": session_token}), private=True)
+        return _no_store(
+            JSONResponse({"success": True, "sessionToken": session_token}),
+            private=True,
+        )
 
     @router.get("/auth/user")
     async def auth_user(request: Request) -> JSONResponse:
@@ -643,7 +650,8 @@ def create_auth_router(settings: Settings) -> APIRouter:
                     "user": {
                         "id": user["id"],
                         "username": user.get("username", "Discord user"),
-                        "globalName": user.get("globalName") or user.get("username", "Discord user"),
+                        "globalName": user.get("globalName")
+                        or user.get("username", "Discord user"),
                         "discriminator": discriminator,
                         "avatar": avatar_url,
                         "email": user.get("email"),
