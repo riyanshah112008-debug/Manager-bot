@@ -201,3 +201,50 @@ def test_concurrent_logout_cannot_be_undone_by_a_stale_session_load() -> None:
     assert deleted is True
     assert session is None
     assert collection.records == []
+
+
+def test_session_persists_refreshed_guild_snapshot_and_token_rotation() -> None:
+    collection = MemorySessionCollection()
+    service = SessionService(collection)
+    now = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
+    token = run(
+        service.create_session(
+            user={"id": "discord-user"},
+            guilds=[{"id": "old-guild"}],
+            discord_refresh_token_encrypted="old-encrypted-refresh",
+            now=now,
+        )
+    )
+
+    updated = run(
+        service.update_discord_guilds(
+            token,
+            [{"id": "new-guild", "name": "Updated"}],
+            "new-encrypted-refresh",
+            now=now + timedelta(minutes=1),
+        )
+    )
+    assert updated is True
+    assert collection.records[0]["guilds"] == [
+        {"id": "new-guild", "name": "Updated"}
+    ]
+    assert (
+        collection.records[0]["discordRefreshTokenEncrypted"]
+        == "new-encrypted-refresh"
+    )
+    cached = run(service.get_session(token, now=now + timedelta(minutes=2)))
+    assert cached is not None
+    assert cached.guilds == [{"id": "new-guild", "name": "Updated"}]
+    assert cached.discord_refresh_token_encrypted == "new-encrypted-refresh"
+
+
+def test_session_guild_refresh_rejects_missing_or_expired_session() -> None:
+    collection = MemorySessionCollection()
+    service = SessionService(collection)
+    assert run(
+        service.update_discord_guilds(
+            "missing-session",
+            [{"id": "guild"}],
+            "encrypted-refresh",
+        )
+    ) is False
