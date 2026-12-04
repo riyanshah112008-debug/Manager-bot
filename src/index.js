@@ -5,6 +5,7 @@
 
 require('dotenv').config();
 const { getDashboardOrigins } = require('./utils/dashboardOrigins');
+const { securityHeaders } = require('./utils/securityHeaders');
 
 // 🌐 Modern Dual-Stack Happy Eyeballs (Auto-selects working IPv4/IPv6 on mobile/cellular networks)
 const net = require('net');
@@ -67,6 +68,8 @@ const app = express();
 // Render terminates TLS through one trusted ingress proxy; do not trust arbitrary forwarded chains.
 app.set('trust proxy', process.env.RENDER === 'true' || process.env.RENDER === '1' ? 1 : false);
 const port = process.env.PORT || 10000;
+
+app.use(securityHeaders);
 
 const allowedOrigins = getDashboardOrigins();
 app.use(cors({
