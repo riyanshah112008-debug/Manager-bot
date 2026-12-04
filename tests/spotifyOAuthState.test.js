@@ -62,7 +62,7 @@ test('Spotify OAuth state can be consumed once and returns only its bound user',
 
 test('Spotify OAuth state rejects invalid, expired, and unrecognized values', async () => {
     const model = fakeStateModel();
-    assert.equal(await consumeSpotifyOAuthState(userId => userId, { model }), null);
+    assert.equal(await consumeSpotifyOAuthState('invalid-state', { model }), null);
     assert.equal(await consumeSpotifyOAuthState('f'.repeat(64), { model }), null);
     const state = await issueSpotifyOAuthState('123456789012345678', { model, now: 0 });
     assert.equal(await consumeSpotifyOAuthState(state, {
