@@ -55,6 +55,7 @@ body:not([data-page]) .brand-name { color: var(--text); font: 800 1.28rem/1 Manr
 body:not([data-page]) .brand-name span { color: var(--accent); }
 body:not([data-page]) .primary-nav { display: flex; align-items: center; gap: 26px; margin-left: auto; }
 body:not([data-page]) .primary-nav a { color: #aeb8ae; font-size: .84rem; text-decoration: none; transition: color .16s ease; }
+body:not([data-page]) .primary-nav .mobile-bot-install { display: none; }
 body:not([data-page]) .primary-nav a:hover { color: #fff; }
 body:not([data-page]) .nav-actions { display: flex; align-items: center; gap: 8px; }
 body:not([data-page]) .landing-profile { display: flex; align-items: center; gap: 8px; }
@@ -375,6 +376,7 @@ body[data-page] .sidebar-backdrop { display: none; }
   }
   body:not([data-page]) .primary-nav.open { display: flex; }
   body:not([data-page]) .primary-nav a { padding: 12px 3px; border-bottom: 1px solid var(--line-soft); }
+  body:not([data-page]) .primary-nav .mobile-bot-install { display: flex; align-items: center; color: var(--accent); font-weight: 800; border-bottom: 0; }
   body:not([data-page]) .nav-actions { gap: 5px; }
   body:not([data-page]) .nav-actions > .button { min-height: 34px; padding-inline: 9px; font-size: .67rem; }
   body:not([data-page]) .landing-profile { gap: 4px; }
