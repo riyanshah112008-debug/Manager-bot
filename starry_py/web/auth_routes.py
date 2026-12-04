@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hmac
+import ipaddress
+import json
 import html
 import logging
 import secrets
@@ -95,7 +97,15 @@ def _redirect_uri(settings: Settings, base_url: str) -> str:
     return settings.discord_redirect_uri or f"{base_url}/auth/callback"
 
 
-def _request_ip(request: Request) -> str:
+def _request_ip(request: Request, settings: Settings) -> str:
+    if settings.trust_render_proxy:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        candidates = [part.strip() for part in forwarded.split(",") if part.strip()]
+        if candidates:
+            try:
+                return str(ipaddress.ip_address(candidates[-1]))
+            except ValueError:
+                pass
     if request.client is None or not request.client.host:
         return "unknown"
     return request.client.host
@@ -274,7 +284,7 @@ def create_auth_router(settings: Settings) -> APIRouter:
 
     @router.get("/auth/login")
     async def auth_login(request: Request) -> HTMLResponse:
-        if not login_limiter.allow(f"login:{_request_ip(request)}"):
+        if not login_limiter.allow(f"login:{_request_ip(request, settings)}"):
             return _challenge_page(
                 settings,
                 status_code=429,
@@ -515,9 +525,37 @@ def create_auth_router(settings: Settings) -> APIRouter:
                 ),
                 private=True,
             )
+        declared_length = request.headers.get("content-length")
+        if declared_length:
+            try:
+                if int(declared_length) > 4096:
+                    return _no_store(
+                        JSONResponse(
+                            {"success": False, "error": "OAuth handoff request is too large."},
+                            status_code=413,
+                        ),
+                        private=True,
+                    )
+            except ValueError:
+                return _no_store(
+                    JSONResponse(
+                        {"success": False, "error": "Invalid request length."},
+                        status_code=400,
+                    ),
+                    private=True,
+                )
+        raw_body = await request.body()
+        if len(raw_body) > 4096:
+            return _no_store(
+                JSONResponse(
+                    {"success": False, "error": "OAuth handoff request is too large."},
+                    status_code=413,
+                ),
+                private=True,
+            )
         try:
-            payload = await request.json()
-        except Exception:
+            payload = json.loads(raw_body) if raw_body else None
+        except (TypeError, ValueError):
             payload = None
         code = payload.get("code") if isinstance(payload, dict) else None
         if not isinstance(code, str) or not code:
