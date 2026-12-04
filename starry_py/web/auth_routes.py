@@ -522,6 +522,7 @@ def create_auth_router(settings: Settings) -> APIRouter:
                 f"{base_url}/dashboard.html#handoff={handoff_code}",
                 status_code=303,
             )
+            _clear_state_cookie(response, secure=secure)
             return _no_store(response)
         except DiscordOAuthError as exc:
             logger.warning("Discord OAuth callback rejected (%s)", exc.reason)
