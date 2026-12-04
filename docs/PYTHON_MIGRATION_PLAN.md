@@ -96,18 +96,31 @@ These components need integration review before reuse.
 
 ## Current Python ports
 
-The first two migration slices now have Python implementations and isolated tests:
+The Python branch now contains a staged HTTP identity foundation and isolated regression tests:
 
-- **Foundational runtime:** FastAPI health/readiness process, environment validation, optional discord.py gateway shell, and unchanged public website asset serving.
-- **Discord safety policies:** strict snowflake input validation and reply-mention suppression, preserving explicit mention allowlists.
-- **OAuth/Turnstile primitives:** SHA-256 hashed OAuth state grants, one-time atomic state consumption, one-time hashed handoff redemption, server-side Turnstile Siteverify calls, exact hostname/action checks, hashed replay claims, and short-lived TTL records.
-- **CI:** independent Python lint/test/compile/Docker build checks, alongside the existing Node.js syntax and deterministic regression suite.
-- **Domain/security policies:** premium audio bitrate caps, exact dashboard origin allowlist normalization, premium order owner/admin authorization, and executable prefix-command guard.
+- **Runtime:** Python 3.12 package, FastAPI app lifecycle, health/readiness endpoints, opt-in `discord.py` gateway shell, opt-in async MongoDB connection, and unchanged `public/` browser assets.
+- **MongoDB:** async PyMongo adapter with explicit database selection, ping-before-use, safe collection-name validation, and explicit collection bindings for existing OAuth/session models.
+- **Sessions and encryption:** SHA-256 hashed bearer tokens, 30-day rolling session expiry, atomic delete, concurrent logout cache invalidation, and AES-256-GCM compatibility with the existing v1 nonce/tag/ciphertext wire format.
+- **OAuth and Turnstile:** hashed 10-minute OAuth state grants, atomic single-use state consumption, hashed 60-second handoff codes, Cloudflare Siteverify validation, hostname/action enforcement, and hashed five-minute replay claims.
+- **Discord OAuth client:** authorization URL with the existing identify/guilds/email scopes, authorization-code exchange, profile and guild fetch, and owner/Admin/Manage Server guild filtering.
+- **FastAPI auth routes:** status, GET/POST login challenge, callback, handoff exchange, authenticated user, logout, and vote redirect. The routes are wired into the app; Mongo and Discord integration remain explicitly opt-in.
+- **Web edge controls:** exact-origin CORS policy for the known Firebase/Render origins, no-store auth responses, CSP and other challenge headers, bounded form and handoff parsing, rate limiting, and Render proxy IP handling only when the Render environment flag is enabled.
+- **Policy parity:** Discord snowflake validation, reply mention suppression, premium audio bitrate caps, exact origin normalization, premium order owner/admin authorization, and executable command guard.
+- **Tests and CI:** separate Python lint, pytest, compile and staging Docker image checks; existing Node.js syntax and deterministic test workflow remains unchanged.
 
-The OAuth/Turnstile primitives currently accept an async document-collection interface. They are not yet wired to production routes, sessions, or a live MongoDB adapter. No actual OAuth login is claimed as migrated until the Python route layer and integration tests are completed.
+The latest end-to-end Python OAuth test simulates Discord's token and profile endpoints and covers callback, one-time handoff exchange, authenticated user response, replay rejection, and logout. This test is part of the pending CI run; it is not a live Discord test.
 
-The Python package now includes parity-tested versions of two isolated legacy policies: strict Discord snowflake validation used for safe identifier filtering, and the prefix-reply mention policy that disables implicit reply-author pings while retaining explicit mention allowlists. The corresponding JavaScript code remains in place and its original regression coverage is unchanged.
+## Current migration state
+
+Phase 0 inventory is complete. Phase 1 runtime foundation is in place. Phase 2 identity/auth routes are implemented in the migration branch and undergoing regression/security review. The dashboard's feature APIs, Discord command/event system, Mongoose domain models and data access, multi-bot orchestration, music/Lavalink, Spotify account connection, payments and remaining integrations are not yet ported.
 
 ## Current limitations
 
-The initial Python runtime only establishes configuration, HTTP process health, optional Discord gateway startup, and static website serving. It does not yet implement the existing authenticated dashboard APIs, Discord commands/events, data models, music subsystem, Spotify integration, payments, or other bot features. The Render deployment remains Node.js until these are completed and reviewed.
+- The `discord.py` gateway is only a host shell. None of the existing Starry commands, event handlers, persistent views, multi-bot workers or background feature modules are loaded in Python yet.
+- FastAPI currently implements the authentication and basic identity routes, not the dashboard's full guild configuration, moderation, settings, support, tickets, giveaways, automod, audit, premium and music API surface.
+- MongoDB auth collection adapters are wired only behind `STARRY_ENABLE_MONGO=true`. Production environment variables and live records have not been changed. Broader Mongoose schemas, indexes, query contracts and JSON-backed repositories remain to be ported.
+- Music is not migrated. No Python Lavalink/Wavelink search, queue, Spotify metadata/playback, filters/EQ, 24/7 reconnect or audio-quality parity has been claimed.
+- Spotify account OAuth, Gemini, Razorpay/payment, Firebase synchronization and other external integration workflows are not yet migrated.
+- Browser HTML/CSS/JavaScript remains in place intentionally; Python replaces the server runtime and does not run inside a browser.
+- Claude Code and the manual CodeRabbit review action are not available through the connected tooling. No review from those agents is claimed. CI and source-based checks are the current review gates.
+- The Node.js production Dockerfile, Render blueprint, secrets, database state and live service remain unchanged. No deployment or cutover has occurred.
