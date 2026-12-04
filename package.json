@@ -36,6 +36,7 @@
     "shoukaku": "^4.0.0",
     "spotify-url-info": "^3.3.3",
     "tweetnacl": "^1.0.3",
-    "undici": "^6.19.8"
+    "undici": "^6.19.8",
+    "kazagumo-spotify": "^2.1.1"
   }
 }
