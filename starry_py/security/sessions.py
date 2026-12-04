@@ -65,6 +65,7 @@ class SessionService:
     def __init__(self, collection: AsyncSessionCollection) -> None:
         self._collection = collection
         self._cache: dict[str, DashboardSession] = {}
+        self._generations: dict[str, int] = {}
         self._cache_lock = asyncio.Lock()
 
     async def _ensure_indexes(self) -> None:
@@ -106,6 +107,7 @@ class SessionService:
             expires_at=expires_at,
         )
         async with self._cache_lock:
+            self._generations[token] = self._generations.get(token, 0) + 1
             self._cache[token] = session
         return token
 
@@ -141,6 +143,7 @@ class SessionService:
 
         current = _utc_now(now)
         async with self._cache_lock:
+            generation = self._generations.get(token, 0)
             cached = self._cache.get(token)
             if cached is not None and cached.expires_at > current:
                 try:
@@ -188,6 +191,8 @@ class SessionService:
             pass
 
         async with self._cache_lock:
+            if self._generations.get(token, 0) != generation:
+                return None
             self._cache[token] = session
         return session
 
@@ -196,6 +201,7 @@ class SessionService:
         if not isinstance(token, str) or not token or len(token) > MAX_SESSION_TOKEN_LENGTH:
             return False
         async with self._cache_lock:
+            self._generations[token] = self._generations.get(token, 0) + 1
             self._cache.pop(token, None)
 
         result = await self._collection.delete_one(
