@@ -43,7 +43,10 @@ class SpotifyManager {
         return null;
     }
 
-    getOAuthUrl(userId, redirectUri) {
+    getOAuthUrl(redirectUri, state) {
+        if (typeof state !== 'string' || !/^[a-f0-9]{64}$/.test(state)) {
+            throw new TypeError('A server-issued Spotify OAuth state is required.');
+        }
         const scopes = [
             'playlist-read-private',
             'playlist-read-collaborative',
@@ -57,7 +60,7 @@ class SpotifyManager {
             response_type: 'code',
             redirect_uri: redirectUri,
             scope: scopes,
-            state: userId,
+            state,
             show_dialog: 'true'
         });
 
