@@ -15,6 +15,7 @@ const suites = [
   ['One-time OAuth handoff', '--test', 'tests/oauthHandoff.test.js'],
   ['Turnstile-backed OAuth login grants', '--test', 'tests/oauthLoginGrant.test.js'],
   ['Cloudflare Turnstile verification', '--test', 'tests/turnstile.test.js'],
+  ['HttpOnly browser sessions and CSRF', '--test', 'tests/browserSession.test.js'],
   ['Turnstile OAuth route integration', '--test', 'tests/turnstileLogin.test.js'],
   ['Cloudflare Turnstile verifier syntax', '--check', 'src/utils/turnstile.js'],
   ['Turnstile OAuth route syntax', '--check', 'src/modules/turnstileLogin.js'],
