@@ -75,7 +75,8 @@ async function createDiscordAuthorizeUrl(req, res, loginGrantModel) {
     authUrl.searchParams.set('client_id', clientId);
     authUrl.searchParams.set('redirect_uri', redirectUri);
     authUrl.searchParams.set('response_type', 'code');
-    authUrl.searchParams.set('scope', 'identify guilds email');
+    // Request only the identity and server list needed by the control center.
+    authUrl.searchParams.set('scope', 'identify guilds');
     authUrl.searchParams.set('state', state);
     return authUrl.toString();
 }
