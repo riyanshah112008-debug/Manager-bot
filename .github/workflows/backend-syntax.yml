@@ -50,3 +50,5 @@ jobs:
         run: npm test
       - name: Block high and critical production dependency advisories
         run: npm audit --omit=dev --audit-level=high
+      - name: Build the production Docker image
+        run: docker build --pull -t starry-pr-check .
