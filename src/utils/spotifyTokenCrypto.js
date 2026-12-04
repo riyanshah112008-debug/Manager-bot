@@ -3,10 +3,7 @@
 const crypto = require('node:crypto');
 
 function getSpotifyTokenEncryptionKey(env = process.env) {
-    const secret = env.SPOTIFY_TOKEN_ENCRYPTION_KEY ||
-        env.SESSION_ENCRYPTION_KEY ||
-        env.CLIENT_SECRET ||
-        env.DISCORD_CLIENT_SECRET;
+    const secret = env.SPOTIFY_TOKEN_ENCRYPTION_KEY || env.SESSION_ENCRYPTION_KEY;
     if (typeof secret !== 'string' || secret.length < 16) {
         throw new Error('Spotify token encryption is not configured. Set SPOTIFY_TOKEN_ENCRYPTION_KEY or SESSION_ENCRYPTION_KEY in Render.');
     }
