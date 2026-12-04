@@ -10,6 +10,7 @@ import logging
 import secrets
 import time
 from collections.abc import Callable
+from typing import Any
 from threading import Lock
 from urllib.parse import urlencode, urlsplit
 
