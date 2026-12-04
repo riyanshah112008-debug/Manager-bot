@@ -162,3 +162,42 @@ def test_session_logout_deletes_hashed_record_and_cache() -> None:
     assert run(service.delete_session(token)) is True
     assert collection.records == []
     assert run(service.get_session(token, now=now)) is None
+
+
+def test_concurrent_logout_cannot_be_undone_by_a_stale_session_load() -> None:
+    class DelayedReadCollection(MemorySessionCollection):
+        def __init__(self) -> None:
+            super().__init__()
+            self.read_started = asyncio.Event()
+            self.release_read = asyncio.Event()
+
+        async def find_one(self, query: Any) -> dict[str, Any] | None:
+            snapshot = await super().find_one(query)
+            self.read_started.set()
+            await self.release_read.wait()
+            return snapshot
+
+    collection = DelayedReadCollection()
+    service = SessionService(collection)
+    token = "c" * 64
+    now = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
+    collection.records.append(
+        {
+            "tokenHash": hash_session_token(token),
+            "user": {"id": "discord-user"},
+            "guilds": [],
+            "expiresAt": now + SESSION_TTL,
+        }
+    )
+
+    async def scenario() -> tuple[bool, Any]:
+        load_task = asyncio.create_task(service.get_session(token, now=now))
+        await collection.read_started.wait()
+        deleted = await service.delete_session(token)
+        collection.release_read.set()
+        return deleted, await load_task
+
+    deleted, session = run(scenario())
+    assert deleted is True
+    assert session is None
+    assert collection.records == []
