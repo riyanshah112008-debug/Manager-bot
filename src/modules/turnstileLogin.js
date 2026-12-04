@@ -53,7 +53,7 @@ function renderChallenge(res, status = 200, message = '') {
         '</head><body><main class="card"><div class="brand">STARRY</div><h1>Verify to continue</h1><p>Complete the security check before continuing to Discord sign-in.</p>' +
         safeMessage +
         '<form method="post" action="/auth/login"><div class="cf-turnstile" data-sitekey="' + siteKey + '" data-action="login" data-theme="dark"></div>' +
-        '<button class="button" type="submit">Continue with Discord</button></form></main></body></html>'
+        '<button class="button" type="submit">Continue with Discord</button></form><p><a href="/privacy.html" rel="noopener">Privacy notice</a></p></main></body></html>'
     );
 }
 
