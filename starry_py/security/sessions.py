@@ -97,6 +97,8 @@ class SessionService:
                 "guilds": [dict(guild) for guild in guilds if isinstance(guild, Mapping)],
                 "discordRefreshTokenEncrypted": discord_refresh_token_encrypted,
                 "expiresAt": expires_at,
+                "createdAt": current,
+                "updatedAt": current,
             }
         )
         session = DashboardSession(
@@ -125,7 +127,7 @@ class SessionService:
                 "tokenHash": hash_session_token(session.token),
                 "expiresAt": {"$gt": now},
             },
-            {"$set": {"expiresAt": next_expiry}},
+            {"$set": {"expiresAt": next_expiry, "updatedAt": now}},
         )
         matched_count = getattr(result, "matched_count", 0)
         if matched_count > 0:
