@@ -136,10 +136,11 @@ class SpotifyManager {
                     avatarUrl: profile.images?.[0]?.url || '',
                     accessTokenEncrypted,
                     refreshTokenEncrypted,
+                    accessToken: '',
+                    refreshToken: '',
                     tokenExpiresAt: expiresAt,
                     updatedAt: new Date()
-                },
-                $unset: { accessToken: 1, refreshToken: 1 }
+                }
             },
             { upsert: true, new: true }
         );
