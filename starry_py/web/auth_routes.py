@@ -129,7 +129,7 @@ def _error_redirect(
     secure: bool,
 ) -> RedirectResponse:
     target = f"{base_url}/?{urlencode({'error': error})}" if base_url else f"/?{urlencode({'error': error})}"
-    response = RedirectResponse(target, status_code=303)
+    response = RedirectResponse(target, status_code=302)
     _clear_state_cookie(response, secure=secure)
     _no_store(response)
     return response
@@ -395,7 +395,7 @@ def create_auth_router(settings: Settings) -> APIRouter:
     async def auth_callback(request: Request) -> Response:
         base_url = _base_url(settings)
         secure = _cookie_secure(base_url)
-        if not action_limiter.allow(f"callback:{_request_ip(request)}"):
+        if not action_limiter.allow(_request_ip(request)):
             return _error_redirect(base_url, "oauth_rate_limited", secure=secure)
 
         code = request.query_params.get("code", "")
@@ -495,7 +495,7 @@ def create_auth_router(settings: Settings) -> APIRouter:
 
     @router.post("/auth/exchange")
     async def auth_exchange(request: Request) -> JSONResponse:
-        if not action_limiter.allow(f"exchange:{_request_ip(request)}"):
+        if not action_limiter.allow(_request_ip(request)):
             return _no_store(
                 JSONResponse(
                     {"success": False, "error": "Rate limit exceeded for actions."},
