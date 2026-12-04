@@ -141,3 +141,19 @@ def test_prefix_command_guard_requires_callable_handler() -> None:
 
     assert is_executable_command(Command(lambda: None))
     assert not is_executable_command(Command(None))
+
+
+def test_dashboard_origin_allowlist_rejects_wildcards_insecure_and_path_origins() -> None:
+    origins = get_dashboard_origins(
+        {
+            "CORS_ORIGINS": (
+                "*, http://attacker.example, https://trusted.example/path, "
+                "https://user:pass@host.example"
+            ),
+            "FRONTEND_URL": "http://localhost:3000/",
+        }
+    )
+    assert "https://trusted.example" not in origins
+    assert "http://attacker.example" not in origins
+    assert "http://localhost:3000" in origins
+    assert "*" not in origins
