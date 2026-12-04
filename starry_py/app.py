@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 
 from starry_py.config import Settings
 from starry_py.discord_bot import create_bot
+from starry_py.persistence.mongo import MongoRuntime
 
 logger = logging.getLogger(__name__)
 
@@ -29,38 +30,66 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.bot = None
         application.state.bot_task = None
         application.state.bot_status = "disabled"
-
-        if runtime_settings.enable_discord_bot:
-            if not runtime_settings.discord_token:
-                raise RuntimeError(
-                    "STARRY_ENABLE_DISCORD_BOT is true but no Discord token is configured"
-                )
-            bot = create_bot(runtime_settings)
-            application.state.bot = bot
-            application.state.bot_status = "starting"
-
-            async def run_gateway() -> None:
-                try:
-                    await bot.start(runtime_settings.discord_token, reconnect=True)
-                except asyncio.CancelledError:
-                    raise
-                except Exception as exc:
-                    logger.exception("Discord gateway task failed (%s)", type(exc).__name__)
-                    application.state.bot_status = "failed"
-                else:
-                    application.state.bot_status = "stopped"
-
-            application.state.bot_task = asyncio.create_task(run_gateway())
+        application.state.mongo = None
+        application.state.mongo_status = "disabled"
 
         try:
+            if runtime_settings.enable_mongo:
+                if not runtime_settings.mongo_uri:
+                    raise RuntimeError(
+                        "STARRY_ENABLE_MONGO is true but MONGO_URI is not configured"
+                    )
+                application.state.mongo_status = "connecting"
+                try:
+                    application.state.mongo = await MongoRuntime.connect(
+                        runtime_settings.mongo_uri,
+                        database_name=runtime_settings.mongo_database,
+                    )
+                except Exception as exc:
+                    application.state.mongo_status = "failed"
+                    logger.error(
+                        "MongoDB startup failed (%s)",
+                        type(exc).__name__,
+                    )
+                    raise RuntimeError("MongoDB is enabled but could not be reached") from exc
+                application.state.mongo_status = "connected"
+
+            if runtime_settings.enable_discord_bot:
+                if not runtime_settings.discord_token:
+                    raise RuntimeError(
+                        "STARRY_ENABLE_DISCORD_BOT is true but no Discord token is configured"
+                    )
+                bot = create_bot(runtime_settings)
+                application.state.bot = bot
+                application.state.bot_status = "starting"
+
+                async def run_gateway() -> None:
+                    try:
+                        await bot.start(runtime_settings.discord_token, reconnect=True)
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:
+                        logger.exception(
+                            "Discord gateway task failed (%s)",
+                            type(exc).__name__,
+                        )
+                        application.state.bot_status = "failed"
+                    else:
+                        application.state.bot_status = "stopped"
+
+                application.state.bot_task = asyncio.create_task(run_gateway())
+
             yield
         finally:
             bot = application.state.bot
             task = application.state.bot_task
+            mongo = application.state.mongo
             if bot is not None and not bot.is_closed():
                 await bot.close()
             if task is not None:
                 await asyncio.gather(task, return_exceptions=True)
+            if mongo is not None:
+                await mongo.close()
 
     application = FastAPI(
         title="Starry API",
@@ -79,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "status": "ok",
                 "runtime": "python",
                 "discord_bot": getattr(application.state, "bot_status", "disabled"),
+                "mongo": getattr(application.state, "mongo_status", "disabled"),
             }
         )
 
