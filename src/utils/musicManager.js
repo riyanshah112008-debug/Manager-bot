@@ -1130,7 +1130,6 @@ function createMusicManager(client) {
                 playlistPageLimit: 5, 
                 albumPageLimit: 3, 
                 searchMarket: 'US', 
-                searchPrefix: 'ytmsearch:' 
             })
         ],
         send: (guildId, payload) => {
