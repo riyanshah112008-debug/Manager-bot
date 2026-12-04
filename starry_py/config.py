@@ -32,6 +32,9 @@ class Settings:
     port: int
     discord_token: str | None
     enable_discord_bot: bool
+    enable_mongo: bool
+    mongo_uri: str | None
+    mongo_database: str | None
     command_prefix: str
     discord_members_intent: bool
     discord_message_content_intent: bool
@@ -67,6 +70,9 @@ class Settings:
             port=port,
             discord_token=token or None,
             enable_discord_bot=_as_bool(env.get("STARRY_ENABLE_DISCORD_BOT")),
+            enable_mongo=_as_bool(env.get("STARRY_ENABLE_MONGO")),
+            mongo_uri=(env.get("MONGO_URI") or "").strip() or None,
+            mongo_database=(env.get("STARRY_MONGO_DATABASE") or "").strip() or None,
             command_prefix=prefix,
             discord_members_intent=_as_bool(env.get("DISCORD_MEMBERS_INTENT")),
             discord_message_content_intent=_as_bool(
