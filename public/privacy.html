@@ -65,7 +65,7 @@
       <section>
         <h2>4. Optional Spotify account linking</h2>
         <p>Spotify linking is optional. When you choose to connect, Starry asks Spotify for private and collaborative playlist access, basic profile information, top items and library access. The Spotify account link is associated with the Discord account that started the request.</p>
-        <p>Starry stores the Spotify account identifier, display name, profile/avatar links, saved playlist metadata and OAuth credentials needed for the connection. Spotify access and refresh tokens are encrypted by the server before storage. You can unlink the account using Starry's Spotify disconnect command.</p>
+        <p>Starry stores the Spotify account identifier, display name, profile/avatar links, saved playlist metadata and OAuth credentials needed for the connection. Newly linked Spotify access and refresh tokens are encrypted by the server before storage. Existing legacy plaintext credentials are migrated to encrypted fields and cleared when that account is next used. You can unlink the account using Starry's Spotify disconnect command.</p>
         <p>Spotify account linking is separate from Spotify Premium status. Starry does not stream Spotify audio; Spotify links are resolved to metadata and matched against Starry's configured playable audio sources.</p>
       </section>
 
