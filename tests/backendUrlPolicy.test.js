@@ -42,12 +42,12 @@ test('the website bridge uses same-origin cookies and never stores session token
 test('Spotify account linking requires auth and a one-time state instead of a caller-supplied user ID', () => {
     const dashboard = fs.readFileSync(path.join(REPO_ROOT, SERVER_JS), 'utf8');
     const spotifyManager = fs.readFileSync(path.join(REPO_ROOT, 'src/modules/spotifyManager.js'), 'utf8');
-    assert.match(dashboard, /app\\.post\\('\/api\/spotify\/login', actionLimiter, requireAuth/);
-    assert.match(dashboard, /consumeSpotifyOAuthState\\(state/);
-    assert.doesNotMatch(dashboard, /req\\.query\\.userId/);
-    assert.doesNotMatch(dashboard, /app\\.get\\('\/api\/spotify\/login'/);
+    assert.match(dashboard, /app\.post\('\/api\/spotify\/login', actionLimiter, requireAuth/);
+    assert.match(dashboard, /consumeSpotifyOAuthState\(state/);
+    assert.doesNotMatch(dashboard, /req\.query\.userId/);
+    assert.doesNotMatch(dashboard, /app\.get\('\/api\/spotify\/login'/);
     assert.match(spotifyManager, /state,/);
-    assert.doesNotMatch(spotifyManager, /state:\\s*userId/);
+    assert.doesNotMatch(spotifyManager, /state:\s*userId/);
 });
 
 test('trusted dashboard origins include the new Render website origin', () => {
