@@ -5,7 +5,6 @@ import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import pytest
 
 from starry_py.security.sessions import (
     SESSION_RENEW_WINDOW,
