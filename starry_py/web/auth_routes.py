@@ -468,7 +468,7 @@ def create_auth_router(settings: Settings) -> APIRouter:
         redirect_uri = _redirect_uri(settings, base_url)
         if not redirect_uri:
             return _error_redirect(base_url, "oauth_not_configured", secure=secure)
-        client_factory: Callable[..., Any> = getattr(
+        client_factory: Callable[..., Any] = getattr(
             request.app.state,
             "http_client_factory",
             httpx.AsyncClient,
