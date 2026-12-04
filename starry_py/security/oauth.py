@@ -112,6 +112,37 @@ async def consume_oauth_login_grant(
     return bool(record)
 
 
+async def issue_oauth_handoff(
+    code: object,
+    encrypted_session_token: object,
+    *,
+    collection: AsyncDocumentCollection | None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Store only a hashed 256-bit handoff code for one minute."""
+    if not _valid_hex(code, HANDOFF_CODE_PATTERN):
+        return {"success": False, "reason": "invalid_handoff_code"}
+    if not isinstance(encrypted_session_token, str) or not encrypted_session_token:
+        return {"success": False, "reason": "invalid_session_token"}
+    if collection is None:
+        return {"success": False, "reason": "handoff_store_unavailable"}
+
+    try:
+        await _ensure_expiry_indexes(collection, "tokenHash")
+        await collection.insert_one(
+            {
+                "tokenHash": hash_handoff_code(code),
+                "sessionTokenEncrypted": encrypted_session_token,
+                "expiresAt": _utc_now(now) + timedelta(minutes=1),
+            }
+        )
+        return {"success": True}
+    except Exception as error:
+        if _is_duplicate_key(error):
+            return {"success": False, "reason": "duplicate_handoff_code"}
+        return {"success": False, "reason": "handoff_store_unavailable"}
+
+
 async def consume_oauth_handoff(
     code: object,
     *,
