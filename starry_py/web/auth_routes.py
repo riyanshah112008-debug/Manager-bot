@@ -94,8 +94,29 @@ def _base_url(settings: Settings) -> str | None:
         return None
 
 
-def _redirect_uri(settings: Settings, base_url: str) -> str:
-    return settings.discord_redirect_uri or f"{base_url}/auth/callback"
+def _redirect_uri(settings: Settings, base_url: str) -> str | None:
+    """Allow only the canonical public host's HTTPS OAuth callback URL."""
+    candidate = settings.discord_redirect_uri or f"{base_url}/auth/callback"
+    try:
+        configured = urlsplit(candidate)
+        public = urlsplit(base_url)
+        configured_port = configured.port or (443 if configured.scheme == "https" else 80)
+        public_port = public.port or (443 if public.scheme == "https" else 80)
+        if (
+            configured.scheme != "https"
+            or public.scheme != "https"
+            or configured.hostname != public.hostname
+            or configured_port != public_port
+            or configured.path != "/auth/callback"
+            or configured.username is not None
+            or configured.password is not None
+            or configured.query
+            or configured.fragment
+        ):
+            return None
+        return candidate
+    except ValueError:
+        return None
 
 
 def _request_ip(request: Request, settings: Settings) -> str:
@@ -245,17 +266,9 @@ def create_auth_router(settings: Settings) -> APIRouter:
     @router.get("/auth/status")
     async def auth_status(request: Request) -> JSONResponse:
         base_url = _base_url(settings)
-        redirect_uri = settings.discord_redirect_uri or (
-            f"{base_url}/auth/callback" if base_url else ""
-        )
-        redirect_mismatch = False
-        if settings.discord_redirect_uri:
-            try:
-                expected_host = urlsplit(settings.discord_redirect_uri).hostname
-                public_host = urlsplit(base_url).hostname if base_url else None
-                redirect_mismatch = bool(public_host and expected_host != public_host)
-            except ValueError:
-                redirect_mismatch = True
+        configured_redirect = settings.discord_redirect_uri
+        redirect_uri = _redirect_uri(settings, base_url) if base_url else None
+        redirect_mismatch = bool(configured_redirect and not redirect_uri)
 
         mongo_connected = getattr(request.app.state, "mongo_status", "disabled") == "connected"
         response = JSONResponse(
@@ -337,6 +350,14 @@ def create_auth_router(settings: Settings) -> APIRouter:
                 status_code=503,
                 message="Starry's public sign-in URL is not configured.",
             )
+        redirect_uri = _redirect_uri(settings, base_url)
+        if not redirect_uri:
+            return _challenge_page(
+                settings,
+                status_code=503,
+                message="Starry's Discord callback URL is not configured correctly.",
+            )
+
         try:
             verification = await verify_turnstile(
                 token=token,
@@ -388,7 +409,7 @@ def create_auth_router(settings: Settings) -> APIRouter:
 
         authorization_url = create_discord_authorization_url(
             client_id=settings.discord_client_id,
-            redirect_uri=_redirect_uri(settings, base_url),
+            redirect_uri=redirect_uri,
             state=state,
         )
         response = RedirectResponse(authorization_url, status_code=303)
@@ -445,7 +466,9 @@ def create_auth_router(settings: Settings) -> APIRouter:
             return _error_redirect(base_url, "oauth_not_configured", secure=secure)
 
         redirect_uri = _redirect_uri(settings, base_url)
-        client_factory: Callable[..., Any] = getattr(
+        if not redirect_uri:
+            return _error_redirect(base_url, "oauth_not_configured", secure=secure)
+        client_factory: Callable[..., Any> = getattr(
             request.app.state,
             "http_client_factory",
             httpx.AsyncClient,
