@@ -142,7 +142,11 @@ async def fetch_discord_user_and_guilds(
     normalized_user = {
         "id": str(user_id),
         "username": safe_username,
-        "globalName": global_name if isinstance(global_name, str) and global_name else safe_username,
+        "globalName": (
+            global_name
+            if isinstance(global_name, str) and global_name
+            else safe_username
+        ),
         "discriminator": (
             discriminator if isinstance(discriminator, str) and discriminator else "0"
         ),
