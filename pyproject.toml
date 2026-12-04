@@ -12,6 +12,7 @@ dependencies = [
   "discord.py>=2.5,<3",
   "fastapi>=0.115,<1",
   "httpx>=0.28,<1",
+  "cryptography>=42",
   "uvicorn[standard]>=0.34,<1",
 ]
 
