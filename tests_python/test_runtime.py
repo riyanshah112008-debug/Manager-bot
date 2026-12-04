@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 
@@ -26,6 +27,7 @@ def test_health_endpoint_does_not_disclose_secrets(tmp_path: Path) -> None:
         "status": "ok",
         "runtime": "python",
         "discord_bot": "disabled",
+        "mongo": "disabled",
     }
     assert "private-token-value" not in response.text
 
@@ -65,3 +67,47 @@ def test_invalid_boolean_is_rejected() -> None:
         raise AssertionError("invalid boolean should be rejected")
     except ConfigurationError as exc:
         assert "Boolean" in str(exc)
+
+
+
+def test_enable_mongo_requires_connection_uri(tmp_path: Path) -> None:
+    settings = make_settings(tmp_path, STARRY_ENABLE_MONGO="true")
+    try:
+        with TestClient(create_app(settings)):
+            raise AssertionError("application startup should reject missing Mongo URI")
+    except RuntimeError as exc:
+        assert "MONGO_URI" in str(exc)
+
+
+def test_mongo_runtime_lifecycle_is_explicitly_opt_in(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    class FakeMongoRuntime:
+        closed = False
+
+        async def close(self) -> None:
+            self.closed = True
+
+    fake_runtime = FakeMongoRuntime()
+    seen: dict[str, Any] = {}
+
+    async def fake_connect(uri: str, *, database_name: str | None = None) -> FakeMongoRuntime:
+        seen["uri"] = uri
+        seen["database_name"] = database_name
+        return fake_runtime
+
+    monkeypatch.setattr("starry_py.app.MongoRuntime.connect", fake_connect)
+    settings = make_settings(
+        tmp_path,
+        STARRY_ENABLE_MONGO="true",
+        MONGO_URI="mongodb://user:secret@db.example/starry",
+        STARRY_MONGO_DATABASE="starry",
+    )
+    with TestClient(create_app(settings)) as client:
+        assert client.get("/health").json()["mongo"] == "connected"
+
+    assert seen == {
+        "uri": "mongodb://user:secret@db.example/starry",
+        "database_name": "starry",
+    }
+    assert fake_runtime.closed is True
