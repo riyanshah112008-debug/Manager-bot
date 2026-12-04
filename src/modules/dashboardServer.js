@@ -457,8 +457,7 @@ function setupDashboardRoutes(app, client) {
                     username: userData.username || 'Discord user',
                     globalName: userData.global_name || userData.username || 'Discord user',
                     discriminator: userData.discriminator || '0',
-                    avatar: userData.avatar || null,
-                    email: userData.email || null
+                    avatar: userData.avatar || null
                 },
                 guilds: userGuilds,
                 discordRefreshTokenEncrypted: encryptOAuthSecret(tokenData.refresh_token),
@@ -534,7 +533,6 @@ function setupDashboardRoutes(app, client) {
                 avatar: session.user.avatar
                     ? `https://cdn.discordapp.com/avatars/${session.user.id}/${session.user.avatar}.${avatarExtension}?size=128`
                     : `https://cdn.discordapp.com/embed/avatars/${Number(session.user.discriminator || 0) % 6}.png`,
-                email: session.user.email
             },
             guilds: manageableGuilds
         });
