@@ -1,4 +1,4 @@
-"""FastAPI application shell for the staged Python migration."""
+"""FastAPI application host for the staged Python migration."""
 
 from __future__ import annotations
 
@@ -9,12 +9,14 @@ from contextlib import asynccontextmanager
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from starry_py.config import Settings
 from starry_py.discord_bot import create_bot
 from starry_py.persistence.mongo import MongoRuntime
+from starry_py.policies.dashboard_origins import get_dashboard_origins
 from starry_py.security.sessions import SessionService
 from starry_py.web.auth_routes import create_auth_router
 
@@ -109,6 +111,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.settings = runtime_settings
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=sorted(get_dashboard_origins()),
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Accept",
+            "Authorization",
+            "Content-Type",
+            "X-Setup-Secret",
+            "bypass-tunnel-reminder",
+        ],
+    )
     application.state.form_parser = _parse_form_body
     application.include_router(create_auth_router(runtime_settings))
 
