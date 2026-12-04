@@ -353,7 +353,7 @@ module.exports = {
             const UserSpotify = require('../../models/UserSpotify');
             await UserSpotify.findOneAndUpdate(
                 { userId: ctx.user.id },
-                { $unset: { accessToken: 1, refreshToken: 1, spotifyId: 1, displayName: 1 } }
+                { $unset: { accessToken: 1, refreshToken: 1, accessTokenEncrypted: 1, refreshTokenEncrypted: 1, spotifyId: 1, displayName: 1 } }
             );
             return ctx.reply('👋 Successfully unlinked your Spotify account. Your saved offline playlists remain in your library.');
         }
