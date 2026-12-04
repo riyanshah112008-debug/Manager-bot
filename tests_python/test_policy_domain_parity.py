@@ -67,6 +67,8 @@ def test_dashboard_origin_allowlist_normalizes_exact_origins() -> None:
             "FRONTEND_URL": "https://frontend.example/",
             "PUBLIC_URL": "https://public.example",
             "RENDER_EXTERNAL_URL": "https://bot.example/",
+            "CUSTOM_DOMAIN": "starry.example",
+            "PUBLIC_BASE_URL": "https://public-base.example/",
         }
     )
     assert {
@@ -75,6 +77,8 @@ def test_dashboard_origin_allowlist_normalizes_exact_origins() -> None:
         "https://frontend.example",
         "https://public.example",
         "https://bot.example",
+        "https://starry.example",
+        "https://public-base.example",
     }.issubset(configured)
     assert "https://attacker.example" not in configured
     assert not any("custom.example.attacker" in origin for origin in configured)
