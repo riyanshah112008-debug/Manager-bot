@@ -6,6 +6,8 @@ services:
     region: oregon
     dockerfilePath: Dockerfile
     healthCheckPath: /health
+    maxShutdownDelaySeconds: 120
+    autoDeployTrigger: checksPass
     envVars:
       - key: PORT
         value: 10000
@@ -21,6 +23,8 @@ services:
         sync: false
       - key: DISCORD_REDIRECT_URI
         sync: false
+      - key: SESSION_ENCRYPTION_KEY
+        sync: false
       - key: TURNSTILE_SITE_KEY
         sync: false
       - key: TURNSTILE_SECRET_KEY
@@ -30,6 +34,10 @@ services:
       - key: SPOTIFY_CLIENT_ID
         sync: false
       - key: SPOTIFY_CLIENT_SECRET
+        sync: false
+      - key: SPOTIFY_REDIRECT_URI
+        sync: false
+      - key: SETUP_SECRET
         sync: false
       - key: VERIFY_URL
         sync: false
