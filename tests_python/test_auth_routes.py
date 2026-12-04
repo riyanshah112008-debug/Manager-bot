@@ -93,7 +93,7 @@ def test_callback_rejects_missing_or_mismatched_state_and_clears_cookie(
             cookies={"starry_oauth_state": "b" * 48},
         )
 
-    assert response.status_code == 303
+    assert response.status_code == 302
     assert response.headers["location"] == "/?error=oauth_state_invalid"
     assert "starry_oauth_state" in response.headers.get("set-cookie", "")
     assert response.headers["cache-control"] == "no-store"
@@ -130,3 +130,47 @@ def test_form_parser_bounds_and_normalizes_form_values(tmp_path: Path) -> None:
     )
     assert parsed == {"cf-turnstile-response": "first"}
     assert len(_parse_form_body(b"a=1&b=2")) == 2
+
+
+
+def test_cors_allows_exact_known_frontend_origins_and_authorization_header(
+    tmp_path: Path,
+) -> None:
+    with TestClient(create_app(settings(tmp_path))) as client:
+        allowed = client.options(
+            "/auth/status",
+            headers={
+                "Origin": "https://manager-bot-96c07.web.app",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "authorization",
+            },
+        )
+        denied = client.options(
+            "/auth/status",
+            headers={
+                "Origin": "https://attacker.example",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "authorization",
+            },
+        )
+
+    assert allowed.status_code == 200
+    assert (
+        allowed.headers["access-control-allow-origin"]
+        == "https://manager-bot-96c07.web.app"
+    )
+    assert allowed.headers["access-control-allow-credentials"] == "true"
+    assert denied.status_code == 400
+    assert "access-control-allow-origin" not in denied.headers
+
+
+def test_turnstile_challenge_is_not_cacheable(tmp_path: Path) -> None:
+    config = settings(
+        tmp_path,
+        TURNSTILE_SITE_KEY="public-site-key",
+        TURNSTILE_SECRET_KEY="private-turnstile-secret",
+    )
+    with TestClient(create_app(config)) as client:
+        response = client.get("/auth/login")
+
+    assert response.headers["cache-control"] == "no-store, private"
