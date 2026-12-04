@@ -77,11 +77,14 @@ async def issue_oauth_login_grant(
         return {"success": False, "reason": "grant_store_unavailable"}
 
     try:
+        current = _utc_now(now)
         await _ensure_expiry_indexes(collection, "stateHash")
         await collection.insert_one(
             {
                 "stateHash": hash_oauth_state(state),
-                "expiresAt": _utc_now(now) + OAUTH_GRANT_TTL,
+                "expiresAt": current + OAUTH_GRANT_TTL,
+                "createdAt": current,
+                "updatedAt": current,
             }
         )
         return {"success": True}
@@ -128,12 +131,15 @@ async def issue_oauth_handoff(
         return {"success": False, "reason": "handoff_store_unavailable"}
 
     try:
+        current = _utc_now(now)
         await _ensure_expiry_indexes(collection, "tokenHash")
         await collection.insert_one(
             {
                 "tokenHash": hash_handoff_code(code),
                 "sessionTokenEncrypted": encrypted_session_token,
-                "expiresAt": _utc_now(now) + timedelta(minutes=1),
+                "expiresAt": current + timedelta(minutes=1),
+                "createdAt": current,
+                "updatedAt": current,
             }
         )
         return {"success": True}
