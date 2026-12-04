@@ -357,7 +357,9 @@ function setupDashboardRoutes(app, client) {
         const publicBase = (process.env.RENDER_EXTERNAL_URL || getPublicUrl() || `${proto}://${host}`).replace(/\/+$/, '');
         // Return the user to the website origin. Defaults to the same host that
         // served this callback, so the Render URL works as the frontend out of the box.
-        const frontendBase = (process.env.FRONTEND_URL || process.env.PUBLIC_URL || publicBase).replace(/\/+$/, '');
+        // Keep the Render service as the canonical site after OAuth. A stale FRONTEND_URL or
+        // PUBLIC_URL pointing at a temporary Base44 preview must never move the public site.
+        const frontendBase = publicBase;
         const cookiePart = (req.headers.cookie || '').split(';').map(part => part.trim()).find(part => part.startsWith('starry_oauth_state='));
         const cookieState = cookiePart ? cookiePart.slice('starry_oauth_state='.length) : '';
         const secureCookie = (req.secure || req.headers['x-forwarded-proto'] === 'https') ? '; Secure' : '';

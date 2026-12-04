@@ -53,8 +53,8 @@ test('OAuth login and callback build URLs from the same backend origin', () => {
         'Login must derive the Discord redirect_uri from the same publicBase used by the callback.'
     );
     assert.ok(
-        grepRepo(['-F', "const frontendBase = (process.env.FRONTEND_URL || process.env.PUBLIC_URL || publicBase).replace(/\\/+$/, '');", '--', SERVER_JS]),
-        'The callback must return users to the host that served the callback when no frontend URL is configured.'
+        grepRepo(['-F', 'const frontendBase = publicBase;', '--', SERVER_JS]),
+        'The Discord callback must always return to the canonical Render frontend, not a temporary hosted preview.'
     );
     assert.equal(
         grepRepo(['-F', "|| 'https://manager-bot-96c07.web.app'", '--', SERVER_JS]),
