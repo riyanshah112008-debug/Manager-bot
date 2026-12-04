@@ -15,6 +15,7 @@ from starry_py.security.oauth import (
     consume_oauth_login_grant,
     hash_handoff_code,
     hash_oauth_state,
+    issue_oauth_handoff,
     issue_oauth_login_grant,
 )
 from starry_py.security.turnstile import (
@@ -252,3 +253,43 @@ def test_turnstile_token_claims_are_hashed_and_single_use() -> None:
     assert second == {"success": False, "reason": "duplicate_token"}
     assert hashlib.sha256(b"raw-token").hexdigest() == collection.records[0]["tokenHash"]
     assert "raw-token" not in repr(collection.records)
+
+
+
+def test_oauth_handoff_issuance_stores_hash_and_sixty_second_expiry() -> None:
+    collection = MemoryCollection()
+    code = "f" * 64
+    now = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
+
+    result = run(
+        issue_oauth_handoff(
+            code,
+            "v1:encrypted-session",
+            collection=collection,
+            now=now,
+        )
+    )
+
+    assert result == {"success": True}
+    assert collection.records[0]["tokenHash"] == hash_handoff_code(code)
+    assert code not in repr(collection.records)
+    assert collection.records[0]["expiresAt"] == now + timedelta(minutes=1)
+
+
+def test_oauth_handoff_issuance_fails_closed_for_bad_input_and_duplicates() -> None:
+    collection = MemoryCollection()
+    assert run(
+        issue_oauth_handoff("bad-code", "cipher", collection=collection)
+    ) == {"success": False, "reason": "invalid_handoff_code"}
+    assert run(
+        issue_oauth_handoff("a" * 64, None, collection=collection)
+    ) == {"success": False, "reason": "invalid_session_token"}
+
+    code = "1" * 64
+    assert run(issue_oauth_handoff(code, "cipher", collection=collection)) == {
+        "success": True
+    }
+    assert run(issue_oauth_handoff(code, "cipher", collection=collection)) == {
+        "success": False,
+        "reason": "duplicate_handoff_code",
+    }
