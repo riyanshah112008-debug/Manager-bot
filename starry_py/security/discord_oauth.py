@@ -196,3 +196,76 @@ def get_manageable_guilds(guilds: Sequence[Mapping[str, Any]]) -> list[dict[str,
             }
         )
     return manageable
+
+
+
+async def refresh_discord_access_token(
+    client: httpx.AsyncClient,
+    *,
+    client_id: str,
+    client_secret: str,
+    refresh_token: str,
+) -> dict[str, str]:
+    """Refresh Discord OAuth access and refresh tokens."""
+    if not all((client_id, client_secret, refresh_token)):
+        raise ValueError("Discord OAuth refresh settings are incomplete.")
+    try:
+        response = await client.post(
+            DISCORD_TOKEN_URL,
+            data={
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "grant_type": "refresh_token",
+                "refresh_token": refresh_token,
+            },
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        if not response.is_success:
+            raise DiscordOAuthError("guilds_refresh_failed")
+        payload = response.json()
+    except DiscordOAuthError:
+        raise
+    except (httpx.HTTPError, ValueError, TypeError) as exc:
+        raise DiscordOAuthError("guilds_unavailable") from exc
+
+    if not isinstance(payload, Mapping):
+        raise DiscordOAuthError("guilds_refresh_failed")
+    access_token = payload.get("access_token")
+    if not isinstance(access_token, str) or not access_token:
+        raise DiscordOAuthError("guilds_refresh_failed")
+    rotated_refresh = payload.get("refresh_token")
+    return {
+        "access_token": access_token,
+        "refresh_token": (
+            rotated_refresh if isinstance(rotated_refresh, str) and rotated_refresh
+            else refresh_token
+        ),
+    }
+
+
+async def fetch_discord_guilds(
+    client: httpx.AsyncClient,
+    *,
+    access_token: str,
+) -> list[dict[str, Any]]:
+    """Fetch the current Discord guild list for a refreshed OAuth grant."""
+    if not isinstance(access_token, str) or not access_token:
+        raise ValueError("A Discord OAuth access token is required.")
+    try:
+        response = await client.get(
+            f"{DISCORD_API_BASE}/users/@me/guilds",
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "Accept": "application/json",
+            },
+        )
+        if not response.is_success:
+            raise DiscordOAuthError("guilds_unavailable")
+        payload = response.json()
+    except DiscordOAuthError:
+        raise
+    except (httpx.HTTPError, ValueError, TypeError) as exc:
+        raise DiscordOAuthError("guilds_unavailable") from exc
+    if not isinstance(payload, list):
+        raise DiscordOAuthError("guilds_unavailable")
+    return [dict(guild) for guild in payload if isinstance(guild, Mapping)]
