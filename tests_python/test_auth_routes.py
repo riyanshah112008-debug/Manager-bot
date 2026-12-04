@@ -36,7 +36,7 @@ def test_auth_status_reports_only_non_secret_configuration(tmp_path: Path) -> No
     assert data["mongoConnected"] is False
     assert "private-client-secret" not in response.text
     assert "private-turnstile-secret" not in response.text
-    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["cache-control"] == "no-store, private"
 
 
 def test_login_challenge_is_server_protected_and_not_cached(tmp_path: Path) -> None:
@@ -51,7 +51,7 @@ def test_login_challenge_is_server_protected_and_not_cached(tmp_path: Path) -> N
     assert response.status_code == 200
     assert 'data-sitekey="public-site-key"' in response.text
     assert 'data-action="login"' in response.text
-    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["cache-control"] == "no-store, private"
     assert response.headers["content-security-policy"].startswith("default-src 'none'")
     assert "private-turnstile-secret" not in response.text
 
@@ -64,7 +64,7 @@ def test_login_challenge_fails_closed_when_turnstile_is_not_configured(
 
     assert response.status_code == 503
     assert "temporarily unavailable" in response.text
-    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["cache-control"] == "no-store, private"
 
 
 def test_login_post_requires_turnstile_and_replay_store(tmp_path: Path) -> None:
@@ -95,9 +95,9 @@ def test_callback_rejects_missing_or_mismatched_state_and_clears_cookie(
         )
 
     assert response.status_code == 302
-    assert response.headers["location"] == "/?error=oauth_state_invalid"
+    assert response.headers["location"] == "https://starry.example/?error=oauth_state_invalid"
     assert "starry_oauth_state" in response.headers.get("set-cookie", "")
-    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["cache-control"] == "no-store, private"
 
 
 def test_auth_exchange_and_user_fail_closed_without_session_store(tmp_path: Path) -> None:
@@ -129,7 +129,7 @@ def test_form_parser_bounds_and_normalizes_form_values(tmp_path: Path) -> None:
     parsed = _parse_form_body(
         b"cf-turnstile-response=first&cf-turnstile-response=second&empty="
     )
-    assert parsed == {"cf-turnstile-response": "first"}
+    assert parsed == {"cf-turnstile-response": "first", "empty": ""}
     assert len(_parse_form_body(b"a=1&b=2")) == 2
 
 
