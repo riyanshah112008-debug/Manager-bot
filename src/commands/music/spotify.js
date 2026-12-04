@@ -15,6 +15,8 @@ const {
 const spotifyManager = require('../../modules/spotifyManager');
 const { getPublicUrl } = require('../../utils/tunnelManager');
 const { getSpotifyRedirectUri } = require('../../utils/spotifyOAuth');
+const SpotifyOAuthState = require('../../models/SpotifyOAuthState');
+const { issueSpotifyOAuthState } = require('../../utils/spotifyOAuthState');
 const config = require('../../config');
 
 const EPHEMERAL_FLAG = (MessageFlags && MessageFlags.Ephemeral) ? MessageFlags.Ephemeral : 64;
@@ -279,7 +281,8 @@ module.exports = {
             const port = process.env.PORT || 10000;
             const publicUrl = process.env.RENDER_EXTERNAL_URL || getPublicUrl() || `http://localhost:${port}`;
             const redirectUri = getSpotifyRedirectUri(publicUrl);
-            const authUrl = spotifyManager.getOAuthUrl(ctx.user.id, redirectUri);
+            const state = await issueSpotifyOAuthState(ctx.user.id, { model: SpotifyOAuthState });
+            const authUrl = spotifyManager.getOAuthUrl(redirectUri, state);
 
             const row = new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
