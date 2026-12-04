@@ -1956,6 +1956,13 @@ function setupDashboardRoutes(app, client) {
         if (!stateRecord) {
             return res.status(400).send('<h1>This Spotify connection request is invalid or has expired. Start again from Starry.</h1>');
         }
+        res.set({
+            'Cache-Control': 'no-store',
+            'Referrer-Policy': 'no-referrer',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'DENY',
+            'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src https://cdn-icons-png.flaticon.com; font-src https://fonts.gstatic.com; base-uri 'none'; frame-ancestors 'none'"
+        });
         if (error) {
             return res.status(403).type('html').send(
                 '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -1997,18 +2004,24 @@ function setupDashboardRoutes(app, client) {
                     <div class="user-badge">🟢 Connected as ${escapeHtml(profile?.display_name || profile?.id || 'Spotify user')}</div>
                     <h2>Spotify Connected!</h2>
                     <p>Starry has successfully authorized your Spotify account. You can now use <strong>,spotify myplaylists</strong> or <strong>,spotify play</strong> in Discord!</p>
-                    <p style="color:#6B7280; font-size:0.85rem;">You may now safely close this window and return to Discord.</p>
+                    <p style="color:#6B7280; font-size:0.85rem;">You can return to Discord or reopen the Starry Music workspace.</p>
+                    <a class="btn" href="/music.html">Return to Starry Music workspace</a>
                 </div>
             </body>
             </html>
             `);
         } catch (err) {
-            res.status(500).send(`
+            console.error('[Spotify] OAuth callback failed:', {
+                errorName: err?.name || 'Error',
+                errorCode: typeof err?.code === 'string' ? err.code.slice(0, 40) : undefined
+            });
+            res.status(502).type('html').send(`
             <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Spotify connection unavailable · Starry</title>
             <style>body{background:#121212;color:#fff;font-family:sans-serif;text-align:center;padding:10vh 20px;}h2{color:#e74c3c;}</style>
             </head><body>
-            <h2>❌ Connection Error</h2>
-            <p>${escapeHtml(err?.message || 'An unexpected connection error occurred.')}</p>
+            <h2>Spotify connection unavailable</h2>
+            <p>Starry could not complete the Spotify connection. Return to Starry and start a new connection request.</p>
             </body></html>`);
         }
     });
