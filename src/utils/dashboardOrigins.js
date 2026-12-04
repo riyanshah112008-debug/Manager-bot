@@ -11,7 +11,7 @@ function getDashboardOrigins(env = process.env) {
         env.CUSTOM_DOMAIN
     ]
         .flatMap(value => String(value || '').split(','))
-        .map(value => value.trim().replace(/\\/+$/, ''))
+        .map(value => value.trim().replace(/\/+$/, ''))
         .filter(Boolean));
 }
 
