@@ -73,16 +73,21 @@ class FakeAdmin:
         return {"ok": 1}
 
 
+class FakeDatabase(dict):
+    def __getitem__(self, name: str) -> object:
+        return self.setdefault(name, object())
+
+
 class FakeClient:
     def __init__(self, uri: str, **options: Any) -> None:
         self.uri = uri
         self.options = options
         self.admin = FakeAdmin()
-        self.databases: dict[str, dict[str, str]] = {}
+        self.databases: dict[str, FakeDatabase] = {}
         self.closed = False
 
     def __getitem__(self, name: str) -> dict[str, str]:
-        return self.databases.setdefault(name, {})
+        return self.databases.setdefault(name, FakeDatabase())
 
     async def close(self) -> None:
         self.closed = True
