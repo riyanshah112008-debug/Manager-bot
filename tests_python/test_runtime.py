@@ -84,6 +84,7 @@ def test_mongo_runtime_lifecycle_is_explicitly_opt_in(
 ) -> None:
     class FakeMongoRuntime:
         closed = False
+        oauth_sessions = object()
 
         async def close(self) -> None:
             self.closed = True
