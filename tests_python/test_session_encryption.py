@@ -4,7 +4,6 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from cryptography.exceptions import InvalidTag
 
 from starry_py.security.encryption import (
     OAuthEncryptionConfigurationError,
@@ -61,8 +60,9 @@ def test_oauth_secret_rejects_tampering_and_wrong_key() -> None:
 
 @pytest.mark.parametrize("invalid", ["", None, 123, "v2:aa:bb:cc", "v1:bad:tag:data"])
 def test_oauth_decryption_rejects_invalid_payloads(invalid: Any) -> None:
-    assert decrypt_oauth_secret(invalid, env={"SESSION_ENCRYPTION_KEY": "key"}) is None if not invalid or not isinstance(invalid, str) else True
-    if invalid:
+    if not invalid or not isinstance(invalid, str):
+        assert decrypt_oauth_secret(invalid, env={"SESSION_ENCRYPTION_KEY": "key"}) is None
+    else:
         with pytest.raises(ValueError, match="fresh login"):
             decrypt_oauth_secret(invalid, env={"SESSION_ENCRYPTION_KEY": "key"})
 
