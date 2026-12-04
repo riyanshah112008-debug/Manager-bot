@@ -170,7 +170,8 @@ def test_turnstile_posts_to_cloudflare_and_validates_response() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         captured["url"] = str(request.url)
-        captured["form"] = {key: values[0] for key, values in parse_qs(request.content.decode()).items()}
+        parsed_form = parse_qs(request.content.decode())
+        captured["form"] = {key: values[0] for key, values in parsed_form.items()}
         return httpx.Response(
             200,
             json={"success": True, "hostname": "login.example.com", "action": "login"},
