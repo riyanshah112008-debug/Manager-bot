@@ -14,7 +14,6 @@ const PaymentOrder = require('../models/PaymentOrder');
 const BoosterRole = require('../models/BoosterRole');
 const User = require('../models/User');
 const OAuthSession = require('../models/OAuthSession');
-const OAuthLoginHandoff = require('../models/OAuthLoginHandoff');
 const OAuthLoginGrant = require('../models/OAuthLoginGrant');
 const { StarryAudioEngine } = require('../utils/nativeAudioEngine');
 const { getActiveMusicPlayer } = require('../utils/musicPlayerResolver');
@@ -34,8 +33,14 @@ const { recordAuditEvent, getAuditTrail } = require('../utils/auditTrail');
 const { escapeHtml, safeHttpsUrl } = require('../utils/htmlSecurity');
 const { setupTurnstileLoginRoutes } = require('./turnstileLogin');
 const { isTurnstileConfigured } = require('../utils/turnstile');
-const { consumeOAuthHandoff, hashHandoffCode } = require('../utils/oauthHandoff');
 const { consumeOAuthLoginGrant } = require('../utils/oauthLoginGrant');
+const {
+    getSessionTokenFromRequest,
+    hasBrowserSessionCookie,
+    isValidBrowserCsrfRequest,
+    setBrowserSessionCookies,
+    clearBrowserSessionCookies
+} = require('../utils/browserSession');
 
 // Short-lived cache backed by MongoDB so sessions survive Render restarts.
 const userSessions = new Map();
@@ -116,7 +121,7 @@ function setupDashboardRoutes(app, client) {
             res.setHeader('Access-Control-Allow-Credentials', 'true');
         }
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, bypass-tunnel-reminder');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-CSRF-Token, bypass-tunnel-reminder');
         res.setHeader('Referrer-Policy', 'no-referrer');
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('bypass-tunnel-reminder', 'true');
@@ -124,12 +129,23 @@ function setupDashboardRoutes(app, client) {
         next();
     });
 
+
+    // Browser sessions are carried only by HttpOnly cookies. Require a matching
+    // double-submit CSRF token and same-origin Fetch metadata for every mutation.
+    // Bearer-only API clients and signed server-to-server webhooks remain separate.
+    app.use((req, res, next) => {
+        if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ||
+            !hasBrowserSessionCookie(req)) return next();
+        if (!isValidBrowserCsrfRequest(req)) {
+            return res.status(403).json({ success: false, error: 'This request failed the same-origin security check. Refresh the page and try again.' });
+        }
+        next();
+    });
+
     // Helper: Session extractor. Raw tokens are never stored in MongoDB.
     const getSession = async (req) => {
-        const authHeader = req.headers.authorization;
-        let token = null;
-        if (authHeader && authHeader.startsWith('Bearer ')) token = authHeader.slice(7).trim();
-        if (!token || token.length > 4096) return null;
+        const token = getSessionTokenFromRequest(req);
+        if (!token) return null;
         const now = Date.now();
         const tokenHash = hashSessionToken(token);
         const renewIfNeeded = async (session) => {
@@ -461,45 +477,21 @@ function setupDashboardRoutes(app, client) {
                 discordRefreshTokenEncrypted: sessionData.discordRefreshTokenEncrypted,
                 expiresAt
             });
-            const handoffCode = crypto.randomBytes(32).toString('hex');
-            await OAuthLoginHandoff.create({
-                tokenHash: hashHandoffCode(handoffCode),
-                sessionTokenEncrypted: encryptOAuthSecret(sessionToken),
-                expiresAt: new Date(Date.now() + 60 * 1000)
-            });
             userSessions.set(sessionToken, sessionData);
+            // Issue the session as an HttpOnly, Secure, host-only cookie. The raw
+            // token never enters a URL, JavaScript, localStorage or sessionStorage.
+            setBrowserSessionCookies(req, res, sessionToken, {
+                maxAgeSeconds: Math.floor(SESSION_TTL_MS / 1000)
+            });
             res.set({
                 'Cache-Control': 'no-store',
                 'Referrer-Policy': 'no-referrer'
             });
-            // Only the short-lived, single-use handoff code is placed in a fragment;
-            // the long-lived dashboard session token never enters a browser URL.
-            return res.redirect(303, `${frontendBase}/dashboard.html#handoff=${encodeURIComponent(handoffCode)}`);
+            return res.redirect(303, `${frontendBase}/dashboard.html`);
         } catch (error) {
             console.error('Discord OAuth callback failed:', error);
             const storageUnavailable = mongoose.connection.readyState !== 1;
             return res.redirect(`${frontendBase}/?error=${storageUnavailable ? 'session_store_unavailable' : 'session_store_failed'}`);
-        }
-    });
-
-    app.post('/auth/exchange', actionLimiter, async (req, res) => {
-        res.set('Cache-Control', 'no-store, private');
-        const handoffCode = typeof req.body?.code === 'string' ? req.body.code : '';
-        if (!handoffCode) return res.status(400).json({ success: false, error: 'OAuth handoff code is required.' });
-        if (mongoose.connection.readyState !== 1) {
-            return res.status(503).json({ success: false, error: 'Session service temporarily unavailable. Please retry.' });
-        }
-
-        try {
-            const sessionToken = await consumeOAuthHandoff(handoffCode, {
-                model: OAuthLoginHandoff,
-                decrypt: decryptOAuthSecret
-            });
-            if (!sessionToken) return res.status(401).json({ success: false, error: 'OAuth handoff expired or already used. Please sign in again.' });
-            return res.json({ success: true, sessionToken });
-        } catch (error) {
-            console.error('OAuth handoff exchange failed:', error);
-            return res.status(503).json({ success: false, error: 'Could not complete sign-in. Please retry.' });
         }
     });
 
@@ -555,6 +547,7 @@ function setupDashboardRoutes(app, client) {
                 userSessions.delete(session.token);
                 await OAuthSession.deleteOne({ tokenHash: hashSessionToken(session.token) });
             }
+            clearBrowserSessionCookies(req, res);
             res.set('Cache-Control', 'no-store');
             return res.json({ success: true, message: 'Logged out successfully.' });
         } catch (error) {
@@ -562,7 +555,6 @@ function setupDashboardRoutes(app, client) {
             return res.status(503).json({ success: false, error: 'Could not complete logout. Please retry.' });
         }
     };
-    app.get('/auth/logout', destroySession);
     app.post('/auth/logout', destroySession);
 
     // ==========================================
