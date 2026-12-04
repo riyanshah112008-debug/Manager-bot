@@ -11,6 +11,7 @@ const suites = [
   ['Whisper Vault module syntax', '--check', 'src/modules/confession.js'],
   ['Discord snowflake validation', 'tests/discordSnowflake.test.js'],
   ['Birthday role cleanup', 'tests/birthdayRoleCleanup.test.js'],
+  ['Canonical Render public URL', '--test', 'tests/tunnelManager.test.js'],
   ['Dashboard origins', 'tests/dashboardOrigins.test.js'],
   ['One-time OAuth handoff', '--test', 'tests/oauthHandoff.test.js'],
   ['Turnstile-backed OAuth login grants', '--test', 'tests/oauthLoginGrant.test.js'],
