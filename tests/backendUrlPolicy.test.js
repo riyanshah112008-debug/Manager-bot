@@ -29,16 +29,14 @@ test('no suspended Render service URL remains in the repository', () => {
     assert.equal(matches, '', 'Stale Render URL found:\n' + matches);
 });
 
-test('the website bridge targets the new Render backend by default', () => {
-    assert.ok(
-        grepRepo(['-F', `"${NEW_RENDER_ORIGIN}"`, '--', BRIDGE_JS]),
-        'firebase-bridge.js must default to the new Render origin.'
-    );
-    assert.equal(
-        grepRepo(['-F', 'YOUR-NEW-SERVICE', '--', BRIDGE_JS]),
-        '',
-        'firebase-bridge.js must not keep a placeholder backend.'
-    );
+test('the website bridge uses same-origin cookies and never stores session tokens', () => {
+    const bridge = fs.readFileSync(path.join(REPO_ROOT, BRIDGE_JS), 'utf8');
+    assert.match(bridge, /credentials:\s*"same-origin"/);
+    assert.match(bridge, /X-CSRF-Token/);
+    assert.doesNotMatch(bridge, /Authorization/);
+    assert.doesNotMatch(bridge, /localStorage\\.(getItem|setItem)\\(["']starry_dashboard_session/);
+    assert.doesNotMatch(bridge, /sessionStorage\\.(getItem|setItem)\\(["']starry_dashboard_session/);
+    assert.match(bridge, /__Host-starry_csrf/);
 });
 
 test('trusted dashboard origins include the new Render website origin', () => {
@@ -159,20 +157,16 @@ test('dynamic URLs in the dashboard shell are scheme-validated', () => {
 });
 
 
-test('OAuth session tokens are not transported in URL query strings', () => {
-    assert.equal(
-        grepRepo(['-F', 'req.query.session', '--', SERVER_JS]),
-        '',
-        'Dashboard sessions must be authenticated with a bearer token, not a URL query parameter.'
-    );
-    assert.ok(
-        grepRepo(['-F', 'dashboard.html#handoff=', '--', SERVER_JS]),
-        'The OAuth callback must use a fragment handoff code rather than putting the dashboard session in a URL query.'
-    );
-    assert.ok(
-        grepRepo(['-F', "app.post('/auth/exchange'", '--', SERVER_JS]),
-        'The backend must redeem one-time OAuth handoff codes before issuing dashboard sessions.'
-    );
+test('OAuth callback issues HttpOnly cookies without a JavaScript handoff', () => {
+    assert.equal(grepRepo(['-F', 'req.query.session', '--', SERVER_JS]), '');
+    assert.equal(grepRepo(['-F', 'dashboard.html#handoff=', '--', SERVER_JS]), '');
+    assert.equal(grepRepo(['-F', "app.post('/auth/exchange'", '--', SERVER_JS]), '');
+    assert.ok(grepRepo(['-F', 'setBrowserSessionCookies(req, res, sessionToken', '--', SERVER_JS]));
+    assert.ok(grepRepo(['-F', 'getSessionTokenFromRequest(req)', '--', SERVER_JS]));
+    const browserSession = fs.readFileSync(path.join(REPO_ROOT, 'src/utils/browserSession.js'), 'utf8');
+    assert.match(browserSession, /HttpOnly/);
+    assert.match(browserSession, /__Host-/);
+    assert.match(browserSession, /isValidBrowserCsrfRequest/);
 });
 
 
