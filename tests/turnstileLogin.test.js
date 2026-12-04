@@ -239,7 +239,7 @@ test('OAuth login fails closed when a server-side login grant cannot be stored',
                 redirect: 'manual'
             });
             assert.equal(response.status, 503);
-            assert.match(await response.text(), /could not start a secure sign-in session/i);
+            assert.match(await response.text(), /could not complete the security check/i);
             assert.equal(response.headers.get('location'), null);
         });
     } finally {
