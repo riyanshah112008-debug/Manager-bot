@@ -102,6 +102,7 @@ The first two migration slices now have Python implementations and isolated test
 - **Discord safety policies:** strict snowflake input validation and reply-mention suppression, preserving explicit mention allowlists.
 - **OAuth/Turnstile primitives:** SHA-256 hashed OAuth state grants, one-time atomic state consumption, one-time hashed handoff redemption, server-side Turnstile Siteverify calls, exact hostname/action checks, hashed replay claims, and short-lived TTL records.
 - **CI:** independent Python lint/test/compile/Docker build checks, alongside the existing Node.js syntax and deterministic regression suite.
+- **Domain/security policies:** premium audio bitrate caps, exact dashboard origin allowlist normalization, premium order owner/admin authorization, and executable prefix-command guard.
 
 The OAuth/Turnstile primitives currently accept an async document-collection interface. They are not yet wired to production routes, sessions, or a live MongoDB adapter. No actual OAuth login is claimed as migrated until the Python route layer and integration tests are completed.
 
