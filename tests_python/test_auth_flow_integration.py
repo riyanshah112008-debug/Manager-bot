@@ -197,6 +197,8 @@ def test_discord_oauth_callback_exchange_user_and_logout_round_trip(
 
         assert callback.status_code == 303
         assert callback.headers["cache-control"] == "no-store"
+        assert "starry_oauth_state=" in callback.headers.get("set-cookie", "")
+        assert "Max-Age=0" in callback.headers.get("set-cookie", "")
         fragment = urlsplit(callback.headers["location"]).fragment
         handoff_code = parse_qs(fragment)["handoff"][0]
         assert len(handoff_code) == 64
