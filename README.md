@@ -42,6 +42,7 @@ Render Blueprint secret entries marked `sync: false` are prompted for when a Blu
 
 - `GEMINI_API_KEY`: AI features.
 - `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`: Spotify account linking.
+- `SPOTIFY_TOKEN_ENCRYPTION_KEY`: optional dedicated long-term key for Spotify tokens; otherwise Starry uses the required SESSION_ENCRYPTION_KEY. Keep the key stable or existing linked-account tokens cannot be decrypted.
 - `SETUP_SECRET`: protected remote activation endpoint.
 - `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`: phone database relay only.
 - `OWNER_ID` / `OWNER_IDS`: additional bot owner IDs.
@@ -54,6 +55,8 @@ The app may derive its public base URL from Render's `RENDER_EXTERNAL_URL`, but 
 The Blueprint currently keeps the Free plan to avoid silently introducing hosting costs. Render Free web services spin down after 15 minutes without inbound traffic and can take about a minute to wake. Render explicitly positions Free services for testing and hobby use, not production. A Discord bot that must stay connected to the gateway and voice channels 24/7 cannot be guaranteed on this plan. Do not treat a successful HTTP health check as proof that the Discord gateway, music nodes, OAuth, or database are all healthy.
 
 ## Verification gates
+
+Review the [20-point web security release gate](docs/20-point-security-audit.md). It records verified code controls separately from items that still need CI, staging, or provider-side evidence.
 
 Before production cutover:
 
