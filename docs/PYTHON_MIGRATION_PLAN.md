@@ -94,6 +94,10 @@ These components need integration review before reuse.
 6. Do not cut over merely because the Python health endpoint returns HTTP 200. A healthy web process is not proof that Discord, database, OAuth, dashboard, or music features are healthy.
 7. Every migration slice must include tests and a rollback-safe path.
 
+## Current Python ports
+
+The Python package now includes parity-tested versions of two isolated legacy policies: strict Discord snowflake validation used for safe identifier filtering, and the prefix-reply mention policy that disables implicit reply-author pings while retaining explicit mention allowlists. The corresponding JavaScript code remains in place and its original regression coverage is unchanged.
+
 ## Current limitations
 
-The initial Python package only establishes configuration, HTTP process health, optional Discord gateway startup, and static website serving. It does not yet implement the existing authenticated dashboard APIs, Discord commands/events, data models, music subsystem, Spotify integration, payments, or other bot features. The Render deployment remains Node.js until these are completed and reviewed.
+The initial Python runtime only establishes configuration, HTTP process health, optional Discord gateway startup, and static website serving. It does not yet implement the existing authenticated dashboard APIs, Discord commands/events, data models, music subsystem, Spotify integration, payments, or other bot features. The Render deployment remains Node.js until these are completed and reviewed.
