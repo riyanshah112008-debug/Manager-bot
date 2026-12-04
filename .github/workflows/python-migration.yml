@@ -2,6 +2,7 @@ name: Python migration checks
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths:
       - "starry_py/**"
@@ -9,6 +10,7 @@ on:
       - "pyproject.toml"
       - "Dockerfile.python"
       - "docs/PYTHON_MIGRATION_PLAN.md"
+      - ".coderabbit.yaml"
       - ".github/workflows/python-migration.yml"
   push:
     branches: [main]
