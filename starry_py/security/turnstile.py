@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -20,7 +21,7 @@ SITEVERIFY_TIMEOUT_SECONDS = 5.0
 
 def is_turnstile_configured(env: Mapping[str, str] | None = None) -> bool:
     """Require both public and private Turnstile credentials."""
-    values = env or {}
+    values = os.environ if env is None else env
     return bool(
         isinstance(values.get("TURNSTILE_SITE_KEY"), str)
         and values["TURNSTILE_SITE_KEY"].strip()
