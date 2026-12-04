@@ -1,7 +1,6 @@
 const { Kazagumo, KazagumoPlayer, KazagumoTrack } = require('kazagumo');
 const KazagumoSpotify = require('kazagumo-spotify');
 const { Connectors } = require('shoukaku');
-const KazagumoSpotify = require('kazagumo-spotify');
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, MessageFlags } = require('discord.js');
 const { getGuildLanguageSync, localizePayload, t } = require('./i18n');
 const { isStayConnected, setStayConnected } = require('./musicStayConnected');
