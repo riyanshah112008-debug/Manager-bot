@@ -15,6 +15,7 @@ const BoosterRole = require('../models/BoosterRole');
 const User = require('../models/User');
 const OAuthSession = require('../models/OAuthSession');
 const OAuthLoginGrant = require('../models/OAuthLoginGrant');
+const SpotifyOAuthState = require('../models/SpotifyOAuthState');
 const { StarryAudioEngine } = require('../utils/nativeAudioEngine');
 const { getActiveMusicPlayer } = require('../utils/musicPlayerResolver');
 const { getPublicUrl } = require('../utils/tunnelManager');
@@ -34,6 +35,7 @@ const { escapeHtml, safeHttpsUrl } = require('../utils/htmlSecurity');
 const { setupTurnstileLoginRoutes } = require('./turnstileLogin');
 const { isTurnstileConfigured } = require('../utils/turnstile');
 const { consumeOAuthLoginGrant } = require('../utils/oauthLoginGrant');
+const { issueSpotifyOAuthState, consumeSpotifyOAuthState } = require('../utils/spotifyOAuthState');
 const {
     getSessionTokenFromRequest,
     hasBrowserSessionCookie,
@@ -1913,39 +1915,63 @@ function setupDashboardRoutes(app, client) {
     // Payment approval and key-generation endpoints have been removed.
     // Premium entitlements will only be granted by verified provider webhooks.
 
-    // GET /api/spotify/login - Initiate Spotify OAuth2 Authorization
-    app.get('/api/spotify/login', (req, res) => {
-        const userId = req.query.userId;
-        if (!userId) return res.status(400).send('<h1>❌ Missing userId parameter</h1>');
-        const spotifyManager = require('./spotifyManager');
-        const publicUrl = process.env.RENDER_EXTERNAL_URL || getPublicUrl() || `http://${req.headers.host}`;
-        const redirectUri = getSpotifyRedirectUri(publicUrl);
-        const authUrl = spotifyManager.getOAuthUrl(userId, redirectUri);
-        res.redirect(authUrl);
+    // Spotify account linking is bound to the authenticated Discord session.
+    // The Discord command uses the same server-issued, single-use state store.
+    app.post('/api/spotify/login', actionLimiter, requireAuth, async (req, res) => {
+        try {
+            const state = await issueSpotifyOAuthState(req.session.user.id, { model: SpotifyOAuthState });
+            const spotifyManager = require('./spotifyManager');
+            const publicUrl = process.env.RENDER_EXTERNAL_URL || getPublicUrl() || `https://${req.get('host')}`;
+            const redirectUri = getSpotifyRedirectUri(publicUrl);
+            const authorizationUrl = spotifyManager.getOAuthUrl(redirectUri, state);
+            res.set('Cache-Control', 'no-store');
+            return res.json({ success: true, authorizationUrl });
+        } catch (error) {
+            console.error('[Spotify] Could not start authenticated account linking:', {
+                errorName: error?.name || 'Error',
+                errorCode: typeof error?.code === 'string' ? error.code.slice(0, 40) : undefined
+            });
+            return res.status(503).json({ success: false, error: 'Spotify account linking is temporarily unavailable. Please retry.' });
+        }
     });
 
-    // GET /api/spotify/callback - Handle Spotify OAuth2 Redirect
-    app.get('/api/spotify/callback', async (req, res) => {
+    // Spotify callback consumes an opaque, single-use state and resolves the
+    // Discord owner from MongoDB. User IDs are never accepted from the browser.
+    app.get('/api/spotify/callback', actionLimiter, async (req, res) => {
         const { code, state, error } = req.query;
-        if (error) {
-            return res.send(`
-            <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-            <style>body{background:#121212;color:#fff;font-family:sans-serif;text-align:center;padding:10vh 20px;}h2{color:#e74c3c;}</style>
-            </head><body>
-            <h2>❌ Spotify Authorization Denied</h2>
-            <p>${escapeHtml(error)}</p><p>You can close this tab and return to Discord.</p>
-            </body></html>`);
+        if (typeof state !== 'string' || !/^[a-f0-9]{64}$/.test(state)) {
+            return res.status(400).send('<h1>Spotify connection could not be verified. Start again from Starry.</h1>');
         }
 
-        if (!code || !state) {
-            return res.status(400).send('<h1>❌ Missing code or state from Spotify</h1>');
+        let stateRecord;
+        try {
+            stateRecord = await consumeSpotifyOAuthState(state, { model: SpotifyOAuthState });
+        } catch (storageError) {
+            console.error('[Spotify] OAuth state lookup failed:', {
+                errorName: storageError?.name || 'Error',
+                errorCode: typeof storageError?.code === 'string' ? storageError.code.slice(0, 40) : undefined
+            });
+            return res.status(503).send('<h1>Spotify connection is temporarily unavailable. Please retry.</h1>');
+        }
+        if (!stateRecord) {
+            return res.status(400).send('<h1>This Spotify connection request is invalid or has expired. Start again from Starry.</h1>');
+        }
+        if (error) {
+            return res.status(403).type('html').send(
+                '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+                '<title>Spotify connection cancelled · Starry</title><body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;background:#121212;color:#fff">' +
+                '<h1>Spotify authorization cancelled</h1><p>You can close this tab and return to Starry.</p></body></html>'
+            );
+        }
+        if (typeof code !== 'string' || !code) {
+            return res.status(400).send('<h1>Spotify did not return an authorization code. Start again from Starry.</h1>');
         }
 
         try {
             const spotifyManager = require('./spotifyManager');
-            const publicUrl = process.env.RENDER_EXTERNAL_URL || getPublicUrl() || `http://${req.headers.host}`;
+            const publicUrl = process.env.RENDER_EXTERNAL_URL || getPublicUrl() || `https://${req.get('host')}`;
             const redirectUri = getSpotifyRedirectUri(publicUrl);
-            const { profile } = await spotifyManager.handleOAuthCallback(code, redirectUri, state);
+            const { profile } = await spotifyManager.handleOAuthCallback(code, redirectUri, stateRecord.userId);
 
             res.send(`
             <!DOCTYPE html>
