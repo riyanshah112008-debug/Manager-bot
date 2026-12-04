@@ -1,5 +1,5 @@
 {
-  "name": "manager-bot",
+  "name": "starry-discord-bot",
   "version": "1.0.0",
   "description": "Starry Discord Bot with Voice AI and Management features",
   "main": "src/index.js",
@@ -16,7 +16,7 @@
     "@discord-player/extractor": "^4.5.0",
     "@discordjs/voice": "^0.19.2",
     "@distube/ytdl-core": "^4.16.12",
-    "@google/genai": "latest",
+    "@google/genai": "2.13.0",
     "@noble/ciphers": "^2.4.0",
     "@snazzah/davey": "^0.1.12",
     "@stablelib/xchacha20poly1305": "^2.0.1",
