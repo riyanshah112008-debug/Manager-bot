@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Mapping
 
 
 _SNOWFLAKE_PATTERN = re.compile(r"[0-9]{17,20}")
