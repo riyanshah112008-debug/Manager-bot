@@ -101,51 +101,61 @@ function setupTurnstileLoginRoutes(app, client, {
     app.get('/auth/login', loginLimiter, (req, res) => renderChallenge(res));
 
     app.post('/auth/login', loginLimiter, async (req, res) => {
-        if (!isTurnstileConfigured()) return renderChallenge(res, 503);
-
-        const token = typeof req.body?.['cf-turnstile-response'] === 'string'
-            ? req.body['cf-turnstile-response']
-            : '';
-        if (!token.trim() || token.length > 2048) {
-            return renderChallenge(res, 403, 'The security check did not pass or has expired. Please complete it again.');
-        }
-        if (!isReplayStoreReady()) {
-            return renderChallenge(res, 503, 'Starry sign-in protection is temporarily unavailable. Please retry.');
-        }
-
-        const verification = await verifier({
-            token,
-            secret: process.env.TURNSTILE_SECRET_KEY,
-            hostname: req.hostname,
-            remoteIp: req.ip
-        });
-
-        if (!verification.success) {
-            return renderChallenge(
-                res,
-                verification.reason === 'verification_unavailable' ? 503 : 403,
-                verification.reason === 'verification_unavailable'
-                    ? 'The security verification service is temporarily unavailable. Please retry.'
-                    : 'The security check did not pass or has expired. Please complete it again.'
-            );
-        }
-
-        const claim = await claimTurnstileToken(token, { model: receiptModel });
-        if (!claim.success) {
-            return renderChallenge(
-                res,
-                claim.reason === 'duplicate_token' ? 403 : 503,
-                claim.reason === 'duplicate_token'
-                    ? 'This security check has already been used. Please complete a new check.'
-                    : 'Starry sign-in protection is temporarily unavailable. Please retry.'
-            );
-        }
-
+        let stage = 'configuration';
         try {
+            if (!isTurnstileConfigured()) return renderChallenge(res, 503);
+
+            stage = 'request-validation';
+            const token = typeof req.body?.['cf-turnstile-response'] === 'string'
+                ? req.body['cf-turnstile-response']
+                : '';
+            if (!token.trim() || token.length > 2048) {
+                return renderChallenge(res, 403, 'The security check did not pass or has expired. Please complete it again.');
+            }
+            if (!isReplayStoreReady()) {
+                return renderChallenge(res, 503, 'Starry sign-in protection is temporarily unavailable. Please retry.');
+            }
+
+            stage = 'cloudflare-siteverify';
+            const verification = await verifier({
+                token,
+                secret: process.env.TURNSTILE_SECRET_KEY,
+                hostname: req.hostname,
+                remoteIp: req.ip
+            });
+            if (!verification?.success) {
+                return renderChallenge(
+                    res,
+                    verification?.reason === 'verification_unavailable' ? 503 : 403,
+                    verification?.reason === 'verification_unavailable'
+                        ? 'The security verification service is temporarily unavailable. Please retry.'
+                        : 'The security check did not pass or has expired. Please complete it again.'
+                );
+            }
+
+            stage = 'replay-protection';
+            const claim = await claimTurnstileToken(token, { model: receiptModel });
+            if (!claim?.success) {
+                return renderChallenge(
+                    res,
+                    claim?.reason === 'duplicate_token' ? 403 : 503,
+                    claim?.reason === 'duplicate_token'
+                        ? 'This security check has already been used. Please complete a new check.'
+                        : 'Starry sign-in protection is temporarily unavailable. Please retry.'
+                );
+            }
+
+            stage = 'discord-oauth-grant';
             const authorizationUrl = await createDiscordAuthorizeUrl(req, res, loginGrantModel);
             return res.redirect(303, authorizationUrl);
-        } catch (_) {
-            return renderChallenge(res, 503, 'Starry could not start a secure sign-in session. Please retry.');
+        } catch (error) {
+            // Never log the submitted Turnstile token, site secret, or OAuth state.
+            console.error('[Auth] Turnstile login flow failed:', {
+                stage,
+                errorName: error?.name || 'Error',
+                errorCode: typeof error?.code === 'string' ? error.code.slice(0, 40) : undefined
+            });
+            return renderChallenge(res, 503, 'Starry could not complete the security check. Please retry. If it continues, contact support.');
         }
     });
 }
