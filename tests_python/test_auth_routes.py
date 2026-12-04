@@ -36,7 +36,7 @@ def test_auth_status_reports_only_non_secret_configuration(tmp_path: Path) -> No
     assert data["mongoConnected"] is False
     assert "private-client-secret" not in response.text
     assert "private-turnstile-secret" not in response.text
-    assert response.headers["cache-control"] == "no-store, private"
+    assert response.headers["cache-control"] == "no-store"
 
 
 def test_login_challenge_is_server_protected_and_not_cached(tmp_path: Path) -> None:
@@ -97,7 +97,7 @@ def test_callback_rejects_missing_or_mismatched_state_and_clears_cookie(
     assert response.status_code == 302
     assert response.headers["location"] == "https://starry.example/?error=oauth_state_invalid"
     assert "starry_oauth_state" in response.headers.get("set-cookie", "")
-    assert response.headers["cache-control"] == "no-store, private"
+    assert response.headers["cache-control"] == "no-store"
 
 
 def test_auth_exchange_and_user_fail_closed_without_session_store(tmp_path: Path) -> None:
