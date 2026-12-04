@@ -183,6 +183,7 @@ def _challenge_page(settings: Settings, *, status_code: int, message: str = "") 
         )
         response = HTMLResponse(body, status_code=status_code)
 
+    response.headers["Cache-Control"] = "no-store, private"
     response.headers["Pragma"] = "no-cache"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"
